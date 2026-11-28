@@ -7,6 +7,7 @@ split is the point: the API is the product, the UI is disposable.
 
 import json
 import os
+import sqlite3
 from pathlib import Path
 
 from fastapi.responses import HTMLResponse
@@ -97,7 +98,12 @@ def recommend_onboarding_access(onboarding_ticket_json: str) -> str:
         request = Request.model_validate_json(onboarding_ticket_json)
     except ValidationError as exc:
         raise Error(f"Invalid onboarding request: {_validation_details(exc)}") from None
-    store = memory.default()
+    try:
+        store = memory.default()
+    except sqlite3.Error:
+        # An unusable memory file must not stop a recommendation; the ticket is worked without it.
+        memory.LOG.warning("memory database could not be opened; working without it")
+        store = None
     if store is None:
         return solve(request).model_dump_json()
     return memory.solve_remembered(request, solve, store, memory.default_scope()).model_dump_json()
@@ -115,12 +121,16 @@ def explain_onboarding_decision(ticket_ref: str) -> str:
     ticket has no runs. The entries are the service's records of its own
     Responses, not a model's account. Read-only. No names or ticket text.
     """
-    store = memory.default()
-    if store is None:
-        raise Error("Memory is not configured; set MEMORY_PATH.")
-    if not isinstance(ticket_ref, str) or not ticket_ref.strip() or len(ticket_ref) > 100:
+    if not isinstance(ticket_ref, str) or not ticket_ref.strip():
         raise Error("Send a ticket reference.")
-    return json.dumps(memory.explain(store, memory.default_scope(), ticket_ref.strip()))
+    try:
+        store = memory.default()
+        if store is None:
+            raise Error("Memory is not configured; set MEMORY_PATH.")
+        # The reference is matched exactly as the recommendation request sent it.
+        return json.dumps(memory.explain(store, memory.default_scope(), ticket_ref))
+    except sqlite3.Error:
+        raise Error("The memory database is unavailable. Try again later.") from None
 
 
 @app.api(name="answer_onboarding_question")

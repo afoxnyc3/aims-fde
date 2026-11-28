@@ -12,6 +12,7 @@ import memory
 class StoreTests(unittest.TestCase):
     def setUp(self):
         self.store = memory.OnboardingMemory()
+        self.addCleanup(self.store.close)
 
     def test_punctuation_in_a_search_is_text_not_query_syntax(self):
         self.store.rule("desk", "approver.personal-training", "Director of Personal Training", "owner")
@@ -63,13 +64,16 @@ class DefaultTests(unittest.TestCase):
     def test_the_file_persists_between_stores_and_the_scope_comes_from_the_environment(self):
         with tempfile.TemporaryDirectory() as folder:
             path = str(Path(folder) / "memory.db")
+            self.addCleanup(memory.reset_default)
             with patch.dict(os.environ, {"MEMORY_PATH": path, "MEMORY_SCOPE": "desk-a"}):
                 memory.default().rule("desk-a", memory.approver_subject("Cafe"), "Food Director", "owner")
                 self.assertEqual(memory.remembered_approver("Cafe"), "Food Director")
-                self.assertEqual(memory.OnboardingMemory(path).current("desk-a", "approver.cafe").content,
-                                 "Food Director")
+                second = memory.OnboardingMemory(path)
+                self.assertEqual(second.current("desk-a", "approver.cafe").content, "Food Director")
+                second.close()
             with patch.dict(os.environ, {"MEMORY_PATH": path, "MEMORY_SCOPE": "desk-b"}):
                 self.assertIsNone(memory.remembered_approver("Cafe"))
+            memory.reset_default()  # close the file before its folder goes
 
 
 if __name__ == "__main__":

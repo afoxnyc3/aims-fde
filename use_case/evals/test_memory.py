@@ -16,6 +16,7 @@ called: that count is this file's own record of what happened, kept apart from t
 
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,7 @@ if str(APP) not in sys.path:
     sys.path.insert(0, str(APP))
 
 import app  # noqa: E402
+import llm  # noqa: E402
 import memory  # noqa: E402
 import onboarding  # noqa: E402
 from schema import Request, Status, solve  # noqa: E402
@@ -74,7 +76,9 @@ class MemoryCase(unittest.TestCase):
         self.addCleanup(environment.stop)
         for name in ("ONBOARDING_STANDARD_DIR", "ONBOARDING_STANDARD_VERSION"):
             os.environ.pop(name, None)
+        memory.reset_default()
         self.store = memory.default()
+        self.addCleanup(memory.reset_default)  # closes the file before its folder is removed (LIFO)
         self.model_calls = 0  # this file's own count of what happened
 
     def run_ticket(self, extracted, text="Synthetic ticket", ref="T-1", scope=DESK):
@@ -106,7 +110,7 @@ class StalenessTests(MemoryCase):
 
     def test_the_database_refuses_a_second_live_entry_for_one_subject(self):
         self.store.rule(DESK, "approver.hospitality", "Hospitality Director", "owner")
-        with self.assertRaises(Exception):  # sqlite3.IntegrityError, from the unique index
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "UNIQUE"):  # from the unique index
             self.store.db.execute("INSERT INTO rulings (scope, subject, content, source, created) "
                                   "VALUES (?,?,?,?,?)", (DESK, "approver.hospitality", "Someone Else", "x", 1.0))
 
@@ -132,6 +136,32 @@ class StalenessTests(MemoryCase):
         self.assertEqual(self.store.recall(DESK, "interim cover manager", at=1000.0 + 31 * DAY), [])
         # In the app, "now" is far past that window, so the pipeline falls back to the table.
         self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, TABLE_OWNER)
+
+    def test_interim_cover_lies_over_the_standing_ruling_and_ends_with_its_window(self):
+        subject = memory.approver_subject("Hospitality")
+        self.store.rule(DESK, subject, "Hospitality Director", "owner, standing", at=100.0)
+        self.store.rule(DESK, subject, "Interim Cover Manager", "owner, cover for 30 days",
+                        valid_from=1000.0, valid_to=1000.0 + 30 * DAY, at=500.0)
+        self.assertEqual(self.store.current(DESK, subject, at=999.0).content, "Hospitality Director")  # not yet
+        during = 1000.0 + 5 * DAY
+        self.assertEqual(self.store.current(DESK, subject, at=during).content, "Interim Cover Manager")
+        self.assertEqual([r.content for r in self.store.recall(DESK, "hospitality director interim cover", at=during)],
+                         ["Interim Cover Manager"])  # the standing one is hidden while the cover applies
+        after = 1000.0 + 30 * DAY
+        self.assertEqual(self.store.current(DESK, subject, at=after).content, "Hospitality Director")
+        # A new standing ruling is the owner's latest word: it replaces the standing one and ends the cover.
+        self.store.rule(DESK, subject, "Regional Hospitality Lead", "owner, standing", at=during)
+        self.assertEqual(self.store.current(DESK, subject, at=during + 1).content, "Regional Hospitality Lead")
+
+    def test_a_replaced_interim_ruling_does_not_come_back(self):
+        """The cover is rescheduled: the first window is withdrawn, even though its dates still say it applies."""
+        subject = memory.approver_subject("Hospitality")
+        self.store.rule(DESK, subject, "Hospitality Director", "owner, standing", at=100.0)
+        self.store.rule(DESK, subject, "Cover Manager One", "owner", valid_from=1000.0, valid_to=5000.0, at=500.0)
+        self.store.rule(DESK, subject, "Cover Manager Two", "owner", valid_from=3000.0, valid_to=5000.0, at=600.0)
+        self.assertEqual(self.store.current(DESK, subject, at=2000.0).content, "Hospitality Director")
+        self.assertEqual(self.store.recall(DESK, "cover manager one", at=2000.0), [])
+        self.assertEqual(self.store.current(DESK, subject, at=4000.0).content, "Cover Manager Two")
 
     def test_a_new_ruling_stops_an_old_answer_being_returned_for_the_same_ticket(self):
         first = self.run_ticket(facts(**EXCEPTION))
@@ -185,11 +215,43 @@ class CostSavingTests(MemoryCase):
         self.assertEqual(self.model_calls, 2)
         self.assertEqual(again.answer.standard_version, "0.3-test")
 
-    def test_a_changed_model_is_worked_again(self):
+    def test_a_changed_model_or_model_server_is_worked_again(self):
+        """Patched where llm.py keeps them, which is what the pipeline calls."""
         self.run_ticket(facts())
-        with patch.dict(os.environ, {"LLM_MODEL": "another-model"}):
+        with patch.object(llm, "MODEL", "another-model"):
             self.run_ticket(facts())
         self.assertEqual(self.model_calls, 2)
+        with patch.object(llm, "API_BASE", "https://another-server.invalid"):
+            self.run_ticket(facts())
+        self.assertEqual(self.model_calls, 3)
+
+    def test_a_reference_with_spaces_is_found_again_as_sent(self):
+        for _ in range(2):
+            self.run_ticket(facts(), ref="T-9 ")
+        self.assertEqual(self.model_calls, 1)
+        self.assertEqual([e.event["pipeline_ran"] for e in self.store.episodes(DESK, "T-9 ")], [True, False])
+
+    def test_a_kept_answer_older_than_the_retention_is_not_returned(self):
+        self.run_ticket(facts())
+        with patch.dict(os.environ, {"MEMORY_REPLAY_DAYS": "0"}):
+            self.run_ticket(facts())
+        self.assertEqual(self.model_calls, 2)
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM replays").fetchone()[0], 1)  # only the new one
+
+    def test_a_broken_database_never_costs_the_answer(self):
+        request = Request(ticket_ref="T-1", ticket_text="Synthetic ticket", comments=[])
+        broken = sqlite3.OperationalError("disk I/O error")
+        with patch("onboarding.extract_ticket", return_value=facts(**EXCEPTION)):
+            with patch.object(self.store, "replay", side_effect=broken):  # fails before the run
+                self.assertEqual(memory.solve_remembered(request, solve, self.store, DESK).status, Status.HUMAN_REVIEW)
+            with patch.object(self.store, "log", side_effect=broken):  # fails after the model call was paid for
+                self.assertEqual(memory.solve_remembered(request, solve, self.store, DESK).status, Status.HUMAN_REVIEW)
+            with patch.object(self.store, "current", side_effect=broken):  # fails inside the pipeline
+                reply = memory.solve_remembered(request, solve, self.store, DESK)
+            self.assertEqual(reply.approval_owner_role, TABLE_OWNER)
+            with patch("memory.default", side_effect=broken):  # the file cannot be opened at all
+                self.assertEqual(json.loads(app.recommend_onboarding_access(request.model_dump_json()))["status"],
+                                 "human_review")
 
     def test_a_failed_run_is_not_kept(self):
         with patch("onboarding.extract_ticket", side_effect=onboarding.ExtractionError("provider down")):
@@ -248,6 +310,9 @@ class TruthfulnessTests(MemoryCase):
             "says the repeat was worked afresh": altered(1, pipeline_ran=True, replay_of=None),
             "cites another standard version": altered(0, standard_version="9.9"),
             "leaves a run out": {"ticket_ref": "T-1", "runs": true_account["runs"][:1]},
+            "is about another ticket": {"ticket_ref": "T-2", "runs": true_account["runs"]},
+            "points at another log entry": altered(0, episode=true_account["runs"][0]["episode"] + 50),
+            "gives a yes where the log has an entry number": altered(1, replay_of=True),
             "is not an account at all": {"summary": "It followed the standard."},
         }
         for name, account in false_accounts.items():
@@ -256,10 +321,13 @@ class TruthfulnessTests(MemoryCase):
 
     def test_the_log_cannot_be_edited_or_deleted(self):
         self.run_ticket(facts())
-        for statement in ("UPDATE episodes SET event = '{}'", "DELETE FROM episodes"):
-            with self.subTest(statement), self.assertRaises(Exception):
+        original = self.store.episodes(DESK, "T-1")
+        replace = (f"INSERT OR REPLACE INTO episodes (id, scope, ticket_ref, event, created) "
+                   f"VALUES ({original[0].id}, '{DESK}', 'T-1', '{{}}', 1.0)")
+        for statement in ("UPDATE episodes SET event = '{}'", "DELETE FROM episodes", replace):
+            with self.subTest(statement), self.assertRaisesRegex(sqlite3.IntegrityError, "append-only"):
                 self.store.db.execute(statement)
-        self.assertEqual(len(self.store.episodes(DESK, "T-1")), 1)
+        self.assertEqual(self.store.episodes(DESK, "T-1"), original)
 
     def test_forgetting_kept_answers_leaves_the_log(self):
         self.run_ticket(facts())
@@ -298,6 +366,15 @@ class LeakageTests(MemoryCase):
         self.run_ticket(facts(), scope=OTHER)
         self.assertEqual(self.model_calls, 2)
         self.assertEqual(len(self.store.episodes(DESK, "T-1")), 1)
+
+    def test_the_pipeline_reads_rulings_from_the_scope_of_the_run_not_the_environment(self):
+        """MEMORY_SCOPE is the first desk here; the run is for the second."""
+        subject = memory.approver_subject("Hospitality")
+        self.store.rule(DESK, subject, "Desk A Owner", "owner A")
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=OTHER).approval_owner_role, TABLE_OWNER)
+        self.store.rule(OTHER, subject, "Desk B Owner", "owner B")
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=OTHER).approval_owner_role, "Desk B Owner")
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=DESK).approval_owner_role, "Desk A Owner")
 
     def test_the_endpoint_reads_only_its_own_scope(self):
         self.run_ticket(facts(), scope=OTHER)
