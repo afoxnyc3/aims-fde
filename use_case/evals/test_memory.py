@@ -163,6 +163,32 @@ class StalenessTests(MemoryCase):
         self.assertEqual(self.store.recall(DESK, "cover manager one", at=2000.0), [])
         self.assertEqual(self.store.current(DESK, subject, at=4000.0).content, "Cover Manager Two")
 
+    def test_a_run_that_crosses_the_start_of_a_window_uses_one_moment_throughout(self):
+        """The clock passes an interim ruling's start while the model is working."""
+        subject = memory.approver_subject("Hospitality")
+        self.store.rule(DESK, subject, "Hospitality Director", "owner, standing", at=100.0)
+        self.store.rule(DESK, subject, "Interim Cover Manager", "owner", valid_from=2000.0, valid_to=3000.0, at=200.0)
+        clock = iter([1999.0])  # the run starts before the window; every later reading is inside it
+        with patch("memory.time.time", side_effect=lambda: next(clock, 2500.0)):
+            crossing = self.run_ticket(facts(**EXCEPTION))
+        self.assertEqual(crossing.approval_owner_role, "Hospitality Director")
+        with patch("memory.time.time", return_value=3500.0):  # after the window: the standing owner, not the cover
+            self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, "Hospitality Director")
+
+    def test_an_answer_is_not_kept_when_a_ruling_changes_during_the_run(self):
+        subject = memory.approver_subject("Hospitality")
+
+        def ruled_meanwhile(request):
+            self.store.rule(DESK, subject, "Hospitality Director", "owner, during the run")
+            return solve(request)
+
+        with patch("onboarding.extract_ticket", return_value=facts(**EXCEPTION)):
+            memory.solve_remembered(Request(ticket_ref="T-1", ticket_text="Synthetic ticket", comments=[]),
+                                    ruled_meanwhile, self.store, DESK)
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM replays").fetchone()[0], 0)
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, "Hospitality Director")
+        self.assertEqual(self.model_calls, 1)  # worked again, not answered from the run that straddled the change
+
     def test_a_new_ruling_stops_an_old_answer_being_returned_for_the_same_ticket(self):
         first = self.run_ticket(facts(**EXCEPTION))
         self.store.rule(DESK, memory.approver_subject("Hospitality"), "Hospitality Director", "owner, 2026-11-10")
@@ -353,6 +379,11 @@ class TruthfulnessTests(MemoryCase):
             for number in range(5):
                 self.assertEqual(self.run_ticket(facts(), ref=f"T-{number}").status, Status.RECOMMENDED)
         self.assertEqual(size()[0], 2)
+        # A full log does not stop kept answers expiring.
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM replays").fetchone()[0], 2)
+        with patch.dict(os.environ, {"MEMORY_MAX_EPISODES": "2", "MEMORY_REPLAY_DAYS": "0"}):
+            self.run_ticket(facts(), ref="T-9")
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM replays").fetchone()[0], 0)
 
     def test_forgetting_kept_answers_leaves_the_log(self):
         self.run_ticket(facts())

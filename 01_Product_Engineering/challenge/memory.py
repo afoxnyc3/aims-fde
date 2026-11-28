@@ -354,7 +354,9 @@ def remembered_approver(group: str | None) -> str | None:
         store, scope = (run["store"], run["scope"]) if run else (default(), default_scope())
         if store is None:
             return None
-        ruling = store.current(scope, approver_subject(group))
+        # Inside a run, rulings are read as of the moment the run started: the same moment its
+        # fingerprint was taken, however long the model call takes.
+        ruling = store.current(scope, approver_subject(group), at=run["at"] if run else None)
     except sqlite3.Error as exc:
         # The standard's own table still names an approver, so the ticket is not held up.
         LOG.warning("memory unavailable for the approver lookup (%s); using the standard's table", type(exc).__name__)
@@ -427,9 +429,15 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
 
     ticket_ref = request.ticket_ref
     kept = print_of = None
-    run = {"store": store, "scope": scope, "read_failed": False}
+    run = {"store": store, "scope": scope, "read_failed": False, "at": time.time()}
     token = _active.set(run)
+    digest = None
     try:
+        try:
+            # First, and whatever happens next: kept answers past their retention go, even when the log is full.
+            store.forget_replays(scope, replay_days())
+        except sqlite3.Error as exc:
+            LOG.warning("kept answers not expired this run (%s)", type(exc).__name__)
         try:
             _required("ticket_ref", ticket_ref)  # a blank reference cannot be logged or found again
             if len(ticket_ref) > MAX_TICKET_REF_CHARS:
@@ -437,9 +445,8 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
             if store.episode_count() >= max_episodes():
                 LOG.error("the memory log is full (%s rows); runs are no longer logged", max_episodes())
                 raise MemoryRefused("the log is full")
-            store.forget_replays(scope, replay_days())
-            print_of = fingerprint(request.model_dump_json(), identity or pipeline_identity(),
-                                   store.rulings_digest(scope))
+            digest = store.rulings_digest(scope, at=run["at"])
+            print_of = fingerprint(request.model_dump_json(), identity or pipeline_identity(), digest)
             kept = store.replay(scope, ticket_ref, print_of)
         except (sqlite3.Error, ValueError, MemoryRefused) as exc:
             LOG.warning("memory not used for this run (%s)", exc if isinstance(exc, MemoryRefused) else type(exc).__name__)
@@ -455,6 +462,11 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
             event = {"fingerprint": print_of, "pipeline_ran": True, "replay_of": None,
                      "seconds": round(time.perf_counter() - started, 3), **observed(response)}
             keep = response.status is not Status.FAILED and not run["read_failed"]
+            if keep and print_of is not None:
+                try:  # a ruling written while the run was in progress: the answer may rest on either, so it is not kept
+                    keep = store.rulings_digest(scope, at=run["at"]) == digest
+                except sqlite3.Error:
+                    keep = False
             kept_json = response.model_dump_json() if keep else None
         if print_of is not None:
             try:
