@@ -280,7 +280,9 @@ _default: tuple[str, OnboardingMemory] | None = None
 _default_lock = threading.Lock()
 # The store and scope of the run in progress, so the pipeline reads rulings from the same place
 # solve_remembered() was given, not from the environment.
-_active: contextvars.ContextVar[tuple[OnboardingMemory, str] | None] = contextvars.ContextVar("memory", default=None)
+# `read_failed` is set when a ruling lookup fails during the run: that answer came from the
+# standard's table, not from the rulings its fingerprint names, so it must not be kept.
+_active: contextvars.ContextVar[dict | None] = contextvars.ContextVar("memory", default=None)
 
 
 def default() -> OnboardingMemory | None:
@@ -325,14 +327,17 @@ def remembered_approver(group: str | None) -> str | None:
     """The owner ruled to approve exceptions for a role group, if memory holds a ruling that applies now."""
     if not group:
         return None
+    run = _active.get()
     try:
-        store, scope = _active.get() or (default(), default_scope())
+        store, scope = (run["store"], run["scope"]) if run else (default(), default_scope())
         if store is None:
             return None
         ruling = store.current(scope, approver_subject(group))
     except sqlite3.Error as exc:
         # The standard's own table still names an approver, so the ticket is not held up.
         LOG.warning("memory unavailable for the approver lookup (%s); using the standard's table", type(exc).__name__)
+        if run:
+            run["read_failed"] = True
         return None
     return ruling.content if ruling else None
 
@@ -362,6 +367,9 @@ def pipeline_identity() -> str:
         standard = None
     # The model and server llm.py will actually call, read where it reads them.
     parts = [_file_hash(standard) if standard else "unresolved", str(llm.MODEL), str(llm.API_BASE)]
+    # How the standard is chosen and which version is demanded of it: load_standard() fails safely
+    # when the file's version is not the one asked for, and a kept answer must not get round that.
+    parts += [os.getenv(name, "") for name in (standard_v02.ENV, standard_v02.DIR_ENV, standard_v02.VERSION_ENV)]
     parts += [_file_hash(here / name) for name in _PIPELINE_FILES]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
@@ -397,7 +405,8 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
 
     ticket_ref = request.ticket_ref
     kept = print_of = None
-    token = _active.set((store, scope))
+    run = {"store": store, "scope": scope, "read_failed": False}
+    token = _active.set(run)
     try:
         try:
             _required("ticket_ref", ticket_ref)  # a blank reference cannot be logged or found again
@@ -418,7 +427,8 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
             response = solve(request)
             event = {"fingerprint": print_of, "pipeline_ran": True, "replay_of": None,
                      "seconds": round(time.perf_counter() - started, 3), **observed(response)}
-            kept_json = None if response.status is Status.FAILED else response.model_dump_json()
+            keep = response.status is not Status.FAILED and not run["read_failed"]
+            kept_json = response.model_dump_json() if keep else None
         if print_of is not None:
             try:
                 store.log(scope, ticket_ref, event, response=kept_json)

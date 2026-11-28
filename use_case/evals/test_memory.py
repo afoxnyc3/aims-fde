@@ -225,6 +225,19 @@ class CostSavingTests(MemoryCase):
             self.run_ticket(facts())
         self.assertEqual(self.model_calls, 3)
 
+    def test_a_standard_version_that_no_longer_matches_fails_safely_instead_of_replaying(self):
+        self.assertEqual(self.run_ticket(facts()).status, Status.RECOMMENDED)
+        with patch.dict(os.environ, {"ONBOARDING_STANDARD_VERSION": "9.9"}):  # the file still says 0.2-test
+            self.assertEqual(self.run_ticket(facts()).status, Status.FAILED)
+
+    def test_an_answer_made_while_a_ruling_could_not_be_read_is_not_kept(self):
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "Hospitality Director", "owner")
+        with patch.object(self.store, "current", side_effect=sqlite3.OperationalError("database is locked")):
+            self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, TABLE_OWNER)
+        # The database is back: the same ticket is worked again and gets the ruling.
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, "Hospitality Director")
+        self.assertEqual(self.model_calls, 2)
+
     def test_a_reference_with_spaces_is_found_again_as_sent(self):
         for _ in range(2):
             self.run_ticket(facts(), ref="T-9 ")
