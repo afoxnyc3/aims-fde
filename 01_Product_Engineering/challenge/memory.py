@@ -253,13 +253,18 @@ class OnboardingMemory:
                                    (_required("scope", scope), ticket_ref)).fetchall()
         return [Episode(row[0], row[1], row[2], json.loads(row[3]), row[4]) for row in rows]
 
-    def replay(self, scope: str, ticket_ref: str, fingerprint: str) -> tuple[int, str] | None:
-        """The newest kept Response for this ticket made from exactly these inputs, with its episode id."""
+    def replay(self, scope: str, ticket_ref: str, fingerprint: str,
+               not_before: float | None = None) -> tuple[int, str] | None:
+        """The newest kept Response for this ticket made from exactly these inputs, with its episode id.
+
+        `not_before` is the retention cut-off: an older answer is never returned, whether or not
+        forget_replays() has managed to delete it yet.
+        """
         with self.lock:
             rows = self.db.execute(
                 "SELECT e.id, e.event, r.response FROM episodes e JOIN replays r ON r.episode_id = e.id "
-                "WHERE e.scope = ? AND e.ticket_ref = ? ORDER BY e.id DESC",
-                (_required("scope", scope), ticket_ref)).fetchall()
+                "WHERE e.scope = ? AND e.ticket_ref = ? AND e.created >= ? ORDER BY e.id DESC",
+                (_required("scope", scope), ticket_ref, float("-inf") if not_before is None else not_before)).fetchall()
         for episode_id, event, response in rows:
             if json.loads(event).get("fingerprint") == fingerprint:
                 return episode_id, response
@@ -447,7 +452,7 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
                 raise MemoryRefused("the log is full")
             digest = store.rulings_digest(scope, at=run["at"])
             print_of = fingerprint(request.model_dump_json(), identity or pipeline_identity(), digest)
-            kept = store.replay(scope, ticket_ref, print_of)
+            kept = store.replay(scope, ticket_ref, print_of, not_before=time.time() - replay_days() * 86400)
         except (sqlite3.Error, ValueError, MemoryRefused) as exc:
             LOG.warning("memory not used for this run (%s)", exc if isinstance(exc, MemoryRefused) else type(exc).__name__)
             print_of = None

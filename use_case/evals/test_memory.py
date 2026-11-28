@@ -277,6 +277,13 @@ class CostSavingTests(MemoryCase):
         self.assertEqual(self.model_calls, 2)
         self.assertEqual(self.store.db.execute("SELECT count(*) FROM replays").fetchone()[0], 1)  # only the new one
 
+    def test_an_expired_answer_is_not_returned_even_when_it_could_not_be_deleted(self):
+        self.run_ticket(facts())
+        with patch.dict(os.environ, {"MEMORY_REPLAY_DAYS": "0"}), \
+             patch.object(self.store, "forget_replays", side_effect=sqlite3.OperationalError("read-only database")):
+            self.run_ticket(facts())
+        self.assertEqual(self.model_calls, 2)
+
     def test_a_broken_database_never_costs_the_answer(self):
         request = Request(ticket_ref="T-1", ticket_text="Synthetic ticket", comments=[])
         broken = sqlite3.OperationalError("disk I/O error")
