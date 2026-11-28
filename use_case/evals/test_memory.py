@@ -71,7 +71,7 @@ class MemoryCase(unittest.TestCase):
         standard.write_text(STANDARD)
         self.db_path = str(Path(folder.name) / "memory.db")
         environment = patch.dict(os.environ, {"ONBOARDING_STANDARD": str(standard), "MEMORY_PATH": self.db_path,
-                                              "MEMORY_SCOPE": DESK})
+                                              "MEMORY_SCOPE": DESK, "MEMORY_EXPLAIN": "1"})
         environment.start()
         self.addCleanup(environment.stop)
         for name in ("ONBOARDING_STANDARD_DIR", "ONBOARDING_STANDARD_VERSION"):
@@ -435,6 +435,15 @@ class LeakageTests(MemoryCase):
     def test_the_endpoint_reads_only_its_own_scope(self):
         self.run_ticket(facts(), scope=OTHER)
         self.assertEqual(json.loads(app.explain_onboarding_decision("T-1"))["runs"], [])
+
+    def test_ticket_history_is_not_served_unless_it_is_switched_on(self):
+        """No sign-in yet: the history endpoint stays off unless the operator turns it on, with "1" and nothing else."""
+        self.run_ticket(facts())
+        for value in ("", "0", "true", "yes"):
+            with self.subTest(value=value), patch.dict(os.environ, {"MEMORY_EXPLAIN": value}):
+                with self.assertRaises(app.Error):
+                    app.explain_onboarding_decision("T-1")
+        self.assertEqual(len(json.loads(app.explain_onboarding_decision("T-1"))["runs"]), 1)
 
     def test_a_call_without_a_scope_is_refused(self):
         for scope in ("", "   ", None):

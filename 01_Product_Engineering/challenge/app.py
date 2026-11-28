@@ -120,7 +120,14 @@ def explain_onboarding_decision(ticket_ref: str) -> str:
     answer for an unchanged ticket (`replay_of` names that run). An unknown
     ticket has no runs. The entries are the service's records of its own
     Responses, not a model's account. Read-only. No names or ticket text.
+
+    Off unless MEMORY_EXPLAIN=1. Nothing here asks who is calling, so anyone who
+    can reach the port and knows a ticket key can read that ticket's history.
+    Turn it on only where the port is reachable by the service desk alone, until
+    sign-in and a per-ticket access check exist (Week 9).
     """
+    if os.getenv("MEMORY_EXPLAIN") != "1":
+        raise Error("Ticket history is not enabled on this service.")
     if not isinstance(ticket_ref, str) or not ticket_ref.strip():
         raise Error("Send a ticket reference.")
     try:
