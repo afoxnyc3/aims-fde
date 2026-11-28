@@ -44,6 +44,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+import memory
 from models import Recommendation, Request, Response, Status
 
 ENV = "ONBOARDING_STANDARD"
@@ -308,7 +309,9 @@ def _approver(role, desk: bool, names: list[str], std: dict | None) -> str:
     """
     if desk:
         return SERVICE_DESK_MANAGER
-    owner = BUSINESS_UNIT_OWNERS.get((role or {}).get("group"), SERVICE_DESK_MANAGER)
+    group = (role or {}).get("group")
+    # An owner's ruling made since this table was written wins (TC7 memory; exact subject, never search).
+    owner = memory.remembered_approver(group) or BUSINESS_UNIT_OWNERS.get(group, SERVICE_DESK_MANAGER)
     if owner == CLUB_GENERAL_MANAGER:
         if std and len(names) == 1 and names[0] in std["venues"]:
             return f"General Manager ({std['venues'][names[0]]['name']})"

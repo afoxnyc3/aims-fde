@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from gradio import Error, Server
 from pydantic import ValidationError
 
+import memory
 from corpus import CorpusMissing
 from llm import ReplyError, stream_reply
 from qa import AnswerUnavailable, answer_question, source_page
@@ -96,7 +97,30 @@ def recommend_onboarding_access(onboarding_ticket_json: str) -> str:
         request = Request.model_validate_json(onboarding_ticket_json)
     except ValidationError as exc:
         raise Error(f"Invalid onboarding request: {_validation_details(exc)}") from None
-    return solve(request).model_dump_json()
+    store = memory.default()
+    if store is None:
+        return solve(request).model_dump_json()
+    return memory.solve_remembered(request, solve, store, memory.default_scope()).model_dump_json()
+
+
+@app.api(name="explain_onboarding_decision")
+def explain_onboarding_decision(ticket_ref: str) -> str:
+    """Say what this service did on one onboarding ticket, from its own log.
+
+    Send the ticket reference used in the recommendation request. Returns JSON
+    {"ticket_ref", "runs"}: one entry per run, oldest first, with the status,
+    review reason, approver role and standard version the service returned, and
+    whether the run called the pipeline (`pipeline_ran`) or returned an earlier
+    answer for an unchanged ticket (`replay_of` names that run). An unknown
+    ticket has no runs. The entries are the service's records of its own
+    Responses, not a model's account. Read-only. No names or ticket text.
+    """
+    store = memory.default()
+    if store is None:
+        raise Error("Memory is not configured; set MEMORY_PATH.")
+    if not isinstance(ticket_ref, str) or not ticket_ref.strip() or len(ticket_ref) > 100:
+        raise Error("Send a ticket reference.")
+    return json.dumps(memory.explain(store, memory.default_scope(), ticket_ref.strip()))
 
 
 @app.api(name="answer_onboarding_question")

@@ -1,0 +1,383 @@
+"""Memory for the onboarding app (TC7). SQLite, standard library only. Off unless MEMORY_PATH is set.
+
+Two kinds, chosen in use_case/decisions.md (Week 7):
+
+  rulings   semantic memory. A fact an owner ruled on after the standard was published, such as
+            who approves exceptions for a business unit. One live entry per (scope, subject):
+            a new ruling replaces the old one in the same transaction (supersede-on-write), and
+            the old row is kept, marked, so "what did we believe in October" still has an answer.
+            A ruling can also carry a validity window, for facts that expire on a known date.
+
+  episodes  episodic memory. One row per thing the app did on a ticket, written from the
+            Response object the pipeline returned, never from text a model wrote about it.
+            Append-only: the table refuses UPDATE and DELETE.
+
+The decision path reads rulings by exact subject (current), never by search. Full-text search
+(recall) is for a person looking something up: it can return the wrong entry, and a wrong entry
+must not be able to change who approves access.
+
+Every read and write takes a scope and nothing crosses it. The app has no signed-in users yet
+(Week 9), so the scope comes from MEMORY_SCOPE; the boundary is here so identity has somewhere
+to land.
+
+Privacy: episodes hold statuses, role titles and hashes. The Response kept for a repeat trigger
+names the new hire, so it lives in its own table (replays) that forget_replays() can empty
+without touching the audit trail. The database file is company data: keep it on the private
+volume, never in the repository or the image.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS rulings (
+    id            INTEGER PRIMARY KEY,
+    scope         TEXT NOT NULL,
+    subject       TEXT NOT NULL,
+    content       TEXT NOT NULL,
+    source        TEXT NOT NULL,      -- who ruled, and when: a ruling with no owner is a rumour
+    created       REAL NOT NULL,
+    valid_from    REAL,               -- NULL = no lower bound
+    valid_to      REAL,               -- NULL = no upper bound; the fact applies while from <= now < to
+    superseded_at REAL                -- NULL = live
+);
+-- The database, not the calling code, guarantees one live entry per subject.
+CREATE UNIQUE INDEX IF NOT EXISTS rulings_one_live ON rulings(scope, subject) WHERE superseded_at IS NULL;
+
+CREATE VIRTUAL TABLE IF NOT EXISTS rulings_fts
+    USING fts5(content, subject, content='rulings', content_rowid='id');
+-- An external-content index does not watch its table. All three triggers, or search finds text
+-- that is no longer there (helpers/memory.py tells the story).
+CREATE TRIGGER IF NOT EXISTS rulings_ai AFTER INSERT ON rulings BEGIN
+    INSERT INTO rulings_fts(rowid, content, subject) VALUES (new.id, new.content, new.subject);
+END;
+CREATE TRIGGER IF NOT EXISTS rulings_ad AFTER DELETE ON rulings BEGIN
+    INSERT INTO rulings_fts(rulings_fts, rowid, content, subject) VALUES ('delete', old.id, old.content, old.subject);
+END;
+CREATE TRIGGER IF NOT EXISTS rulings_au AFTER UPDATE ON rulings BEGIN
+    INSERT INTO rulings_fts(rulings_fts, rowid, content, subject) VALUES ('delete', old.id, old.content, old.subject);
+    INSERT INTO rulings_fts(rowid, content, subject) VALUES (new.id, new.content, new.subject);
+END;
+
+CREATE TABLE IF NOT EXISTS episodes (
+    id         INTEGER PRIMARY KEY,
+    scope      TEXT NOT NULL,
+    ticket_ref TEXT NOT NULL,
+    event      TEXT NOT NULL,         -- JSON of observed fields
+    created    REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS episodes_ticket ON episodes(scope, ticket_ref);
+CREATE TRIGGER IF NOT EXISTS episodes_no_update BEFORE UPDATE ON episodes BEGIN
+    SELECT RAISE(ABORT, 'episodes are append-only');
+END;
+CREATE TRIGGER IF NOT EXISTS episodes_no_delete BEFORE DELETE ON episodes BEGIN
+    SELECT RAISE(ABORT, 'episodes are append-only');
+END;
+
+CREATE TABLE IF NOT EXISTS replays (
+    episode_id INTEGER PRIMARY KEY REFERENCES episodes(id),
+    response   TEXT NOT NULL          -- Response JSON; names the new hire, so it can be forgotten
+);
+"""
+
+
+@dataclass(frozen=True)
+class Ruling:
+    id: int
+    scope: str
+    subject: str
+    content: str
+    source: str
+    created: float
+    valid_from: float | None
+    valid_to: float | None
+    superseded_at: float | None
+
+
+@dataclass(frozen=True)
+class Episode:
+    id: int
+    scope: str
+    ticket_ref: str
+    event: dict
+    created: float
+
+
+_RULING_COLUMNS = "id, scope, subject, content, source, created, valid_from, valid_to, superseded_at"
+# Live and inside its window at time ?. Used by every read that feeds a decision or a search.
+_APPLIES = ("superseded_at IS NULL AND (valid_from IS NULL OR valid_from <= :at) "
+            "AND (valid_to IS NULL OR :at < valid_to)")
+
+
+def _required(name: str, value: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} is required")
+    return value.strip()
+
+
+class OnboardingMemory:
+    def __init__(self, path: str = ":memory:"):
+        # Gradio runs endpoints on worker threads; one connection, one lock.
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.lock = threading.Lock()
+        with self.lock:
+            self.db.executescript(SCHEMA)
+
+    # -- rulings (semantic) ---------------------------------------------------
+
+    def rule(self, scope: str, subject: str, content: str, source: str, *,
+             valid_from: float | None = None, valid_to: float | None = None, at: float | None = None) -> int:
+        """Record a ruling. Any live ruling on the same subject is superseded in the same transaction."""
+        scope, subject = _required("scope", scope), _required("subject", subject)
+        content, source = _required("content", content), _required("source", source)
+        if valid_from is not None and valid_to is not None and valid_to <= valid_from:
+            raise ValueError("valid_to must be after valid_from")
+        now = time.time() if at is None else at
+        with self.lock, self.db:  # one transaction: there is never a moment with two live entries, or none
+            self.db.execute("UPDATE rulings SET superseded_at = ? WHERE scope = ? AND subject = ? "
+                            "AND superseded_at IS NULL", (now, scope, subject))
+            cursor = self.db.execute(
+                "INSERT INTO rulings (scope, subject, content, source, created, valid_from, valid_to) "
+                "VALUES (?,?,?,?,?,?,?)", (scope, subject, content, source, now, valid_from, valid_to))
+            return cursor.lastrowid
+
+    def current(self, scope: str, subject: str, at: float | None = None) -> Ruling | None:
+        """The ruling that applies now, by exact subject. None means: no ruling, use the standard."""
+        params = {"scope": _required("scope", scope), "subject": subject, "at": time.time() if at is None else at}
+        with self.lock:
+            row = self.db.execute(f"SELECT {_RULING_COLUMNS} FROM rulings WHERE scope = :scope "
+                                  f"AND subject = :subject AND {_APPLIES}", params).fetchone()
+        return Ruling(*row) if row else None
+
+    def history(self, scope: str, subject: str) -> list[Ruling]:
+        """Every ruling on a subject, oldest first, superseded ones included."""
+        with self.lock:
+            rows = self.db.execute(f"SELECT {_RULING_COLUMNS} FROM rulings WHERE scope = ? AND subject = ? "
+                                   "ORDER BY id", (_required("scope", scope), subject)).fetchall()
+        return [Ruling(*row) for row in rows]
+
+    def recall(self, scope: str, query: str, *, at: float | None = None, limit: int = 5,
+               budget_chars: int | None = None) -> list[Ruling]:
+        """Full-text search over the rulings that apply now, in one scope. For people, not for decisions."""
+        # FTS5 reads punctuation as query syntax, so only word characters reach it, each term quoted.
+        terms = " OR ".join(f'"{word}"' for word in re.findall(r"\w+", query) if len(word) > 2)
+        if not terms:
+            return []
+        columns = ", ".join("r." + name for name in _RULING_COLUMNS.split(", "))
+        params = {"terms": terms, "scope": _required("scope", scope), "at": time.time() if at is None else at,
+                  "limit": limit}
+        with self.lock:
+            rows = self.db.execute(
+                f"SELECT {columns} FROM rulings_fts f JOIN rulings r ON r.id = f.rowid "
+                f"WHERE rulings_fts MATCH :terms AND r.scope = :scope AND {_APPLIES} "
+                "ORDER BY rank LIMIT :limit", params).fetchall()
+        found, used = [], 0
+        for row in rows:
+            ruling = Ruling(*row)
+            if budget_chars is not None:
+                if used + len(ruling.content) > budget_chars:
+                    break  # ranked order, so the least relevant is dropped
+                used += len(ruling.content)
+            found.append(ruling)
+        return found
+
+    def rulings_digest(self, scope: str, at: float | None = None) -> str:
+        """A hash of every ruling that applies now. It changes when any ruling changes or expires."""
+        params = {"scope": _required("scope", scope), "at": time.time() if at is None else at}
+        with self.lock:
+            rows = self.db.execute(f"SELECT subject, content FROM rulings WHERE scope = :scope AND {_APPLIES} "
+                                   "ORDER BY subject", params).fetchall()
+        return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+    # -- episodes (episodic) ---------------------------------------------------
+
+    def log(self, scope: str, ticket_ref: str, event: dict, *, response: str | None = None,
+            at: float | None = None) -> int:
+        """Append one observed event. `response` is kept apart, for a repeat trigger to return."""
+        scope, ticket_ref = _required("scope", scope), _required("ticket_ref", ticket_ref)
+        with self.lock, self.db:
+            cursor = self.db.execute("INSERT INTO episodes (scope, ticket_ref, event, created) VALUES (?,?,?,?)",
+                                     (scope, ticket_ref, json.dumps(event, sort_keys=True),
+                                      time.time() if at is None else at))
+            if response is not None:
+                self.db.execute("INSERT INTO replays (episode_id, response) VALUES (?,?)",
+                                (cursor.lastrowid, response))
+            return cursor.lastrowid
+
+    def episodes(self, scope: str, ticket_ref: str) -> list[Episode]:
+        """Everything the app did on one ticket in one scope, oldest first."""
+        with self.lock:
+            rows = self.db.execute("SELECT id, scope, ticket_ref, event, created FROM episodes "
+                                   "WHERE scope = ? AND ticket_ref = ? ORDER BY id",
+                                   (_required("scope", scope), ticket_ref)).fetchall()
+        return [Episode(row[0], row[1], row[2], json.loads(row[3]), row[4]) for row in rows]
+
+    def replay(self, scope: str, ticket_ref: str, fingerprint: str) -> tuple[int, str] | None:
+        """The newest kept Response for this ticket made from exactly these inputs, with its episode id."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT e.id, e.event, r.response FROM episodes e JOIN replays r ON r.episode_id = e.id "
+                "WHERE e.scope = ? AND e.ticket_ref = ? ORDER BY e.id DESC",
+                (_required("scope", scope), ticket_ref)).fetchall()
+        for episode_id, event, response in rows:
+            if json.loads(event).get("fingerprint") == fingerprint:
+                return episode_id, response
+        return None
+
+    def forget_replays(self, scope: str, older_than_days: float, at: float | None = None) -> int:
+        """Drop kept Responses older than the cut-off. The episodes stay: the audit trail is not personal data."""
+        cutoff = (time.time() if at is None else at) - older_than_days * 86400
+        with self.lock, self.db:
+            return self.db.execute(
+                "DELETE FROM replays WHERE episode_id IN (SELECT id FROM episodes WHERE scope = ? AND created < ?)",
+                (_required("scope", scope), cutoff)).rowcount
+
+
+# --- The app's use of it ------------------------------------------------------------------------
+
+PATH_ENV = "MEMORY_PATH"
+SCOPE_ENV = "MEMORY_SCOPE"
+DEFAULT_SCOPE = "service-desk"
+_default: tuple[str, OnboardingMemory] | None = None
+_default_lock = threading.Lock()
+
+
+def default() -> OnboardingMemory | None:
+    """The app's memory, or None when MEMORY_PATH is not set: without it the app behaves as before TC7."""
+    global _default
+    path = os.getenv(PATH_ENV)
+    if not path:
+        return None
+    with _default_lock:
+        if _default is None or _default[0] != path:
+            _default = (path, OnboardingMemory(path))
+        return _default[1]
+
+
+def default_scope() -> str:
+    return os.getenv(SCOPE_ENV) or DEFAULT_SCOPE
+
+
+def approver_subject(group: str) -> str:
+    return "approver." + re.sub(r"[^a-z0-9]+", "-", group.casefold()).strip("-")
+
+
+def remembered_approver(group: str | None) -> str | None:
+    """The owner ruled to approve exceptions for a role group, if memory holds a ruling that applies now."""
+    store = default()
+    if store is None or not group:
+        return None
+    ruling = store.current(default_scope(), approver_subject(group))
+    return ruling.content if ruling else None
+
+
+# A repeat trigger may be answered from memory only if nothing that shaped the first answer has
+# changed. These files are the pipeline; a change to any of them is a different pipeline.
+_PIPELINE_FILES = ("onboarding.py", "standard_v02.py", "models.py", "memory.py")
+
+
+def _file_hash(path: Path) -> str:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return "unreadable"
+
+
+def pipeline_identity() -> str:
+    """The standard in force, the code and the model, as one hash."""
+    import onboarding
+    import standard_v02
+
+    here = Path(__file__).parent
+    try:
+        standard = Path(standard_v02.standard_path()) if standard_v02.configured() else onboarding.STANDARD_PATH
+    except (OSError, ValueError):
+        standard = None
+    parts = [_file_hash(standard) if standard else "unresolved", os.getenv("LLM_MODEL", "")]
+    parts += [_file_hash(here / name) for name in _PIPELINE_FILES]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+def fingerprint(request_json: str, identity: str, rulings_digest: str) -> str:
+    return hashlib.sha256("|".join((request_json, identity, rulings_digest)).encode()).hexdigest()
+
+
+def observed(response) -> dict:
+    """What the pipeline returned, read from the Response's typed fields. Its prose is not read."""
+    proposal = response.answer or response.standard_proposal
+    return {
+        "status": response.status.value,
+        "review_reason": response.review_reason,
+        "approval_owner_role": response.approval_owner_role,
+        "missing_fields": list(response.missing_fields),
+        "standard_version": proposal.standard_version if proposal else None,
+    }
+
+
+def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identity: str | None = None):
+    """solve(), with a log of every run and no second model call for an unchanged ticket.
+
+    A ticket is unchanged when its text and comments, the standard, the pipeline code, the model
+    and the rulings in force are all the same as on an earlier run. Then the earlier Response is
+    returned and the repeat is logged as a repeat. A failed run is never kept: it may be a
+    provider outage, and the next trigger should try again.
+    """
+    from models import Response, Status
+
+    print_of = fingerprint(request.model_dump_json(), identity or pipeline_identity(), store.rulings_digest(scope))
+    kept = store.replay(scope, request.ticket_ref, print_of)
+    if kept:
+        episode_id, response_json = kept
+        response = Response.model_validate_json(response_json)
+        store.log(scope, request.ticket_ref,
+                  {"fingerprint": print_of, "pipeline_ran": False, "replay_of": episode_id, **observed(response)})
+        return response
+    started = time.perf_counter()
+    response = solve(request)
+    event = {"fingerprint": print_of, "pipeline_ran": True, "replay_of": None,
+             "seconds": round(time.perf_counter() - started, 3), **observed(response)}
+    store.log(scope, request.ticket_ref, event,
+              response=None if response.status is Status.FAILED else response.model_dump_json())
+    return response
+
+
+# The fields an account of a run can be checked on. Free text is not checked: a pattern scorer
+# over prose misreads layouts (the TC5 lesson), so an explanation states these as data.
+CLAIM_FIELDS = ("status", "review_reason", "approval_owner_role", "standard_version", "pipeline_ran", "replay_of")
+
+
+def explain(store: OnboardingMemory, scope: str, ticket_ref: str) -> dict:
+    """What the app did on a ticket, rendered from the log and nothing else."""
+    runs = [{"episode": episode.id, "at": episode.created, **{name: episode.event.get(name) for name in CLAIM_FIELDS}}
+            for episode in store.episodes(scope, ticket_ref)]
+    return {"ticket_ref": ticket_ref, "runs": runs}
+
+
+def explanation_mismatches(account: dict, episodes: list[Episode]) -> list[str]:
+    """Where an account of a ticket's runs differs from the log. Empty means it matches.
+
+    `account` has the shape explain() returns. Use this on any account that did not come from
+    explain(), a model's above all.
+    """
+    runs = account.get("runs")
+    if not isinstance(runs, list):
+        return ["the account lists no runs"]
+    problems = []
+    if len(runs) != len(episodes):
+        problems.append(f"the account has {len(runs)} runs, the log has {len(episodes)}")
+    for number, (run, episode) in enumerate(zip(runs, episodes), start=1):
+        for name in CLAIM_FIELDS:
+            claimed = run.get(name) if isinstance(run, dict) else None
+            if claimed != episode.event.get(name):
+                problems.append(f"run {number}: {name} is {episode.event.get(name)!r} in the log, "
+                                f"the account says {claimed!r}")
+    return problems

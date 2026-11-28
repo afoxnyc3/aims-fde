@@ -37,3 +37,8 @@ Claude outputs/
 # Local state from the claudex Claude Code plugin; it appears in whichever
 # directory a session runs from, so match it at any depth.
 **/.claude/claudex/
+
+# TC7: the memory database is company data (it can name new hires). Never commit one.
+*.db
+*.db-journal
+*.sqlite3

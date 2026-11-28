@@ -131,3 +131,10 @@ every later week runs. `python use_case/evals/run.py` is the whole interface.
 | 8 | **The bar.** `harness.compare(harness.load("baseline.json"), finetuned)` is the pass/fail — and it refuses if the case set changed. |
 | 9 | The harness gates the deploy. |
 | 10 | A sampled version runs on live traffic. |
+
+## `test_memory.py`
+
+The TC7 memory tests: staleness, cost saving, truthfulness, leakage, and a before/after with a
+deliberately wrong ruling. They run with the rest (`unittest discover -s use_case/evals`), on a
+synthetic standard, with the model call replaced by a stub that counts its calls. The choices
+behind them are the Week 7 section of [decisions.md](../decisions.md#week-7--memory-tc7).
