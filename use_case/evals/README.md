@@ -140,4 +140,5 @@ synthetic standard, with the model call replaced by a stub that counts its calls
 behind them are the Week 7 section of [decisions.md](../decisions.md#week-7--memory-tc7).
 
 `memory_recall.py` measures how well full-text search finds a ruling at 10, 100 and 1,000
-entries and writes `memory_recall_results.md`. Synthetic rulings and questions, no model calls.
+entries and writes `memory_recall_results.md`. No model calls. Its targets are modelled on rulings
+recorded in `decisions.md`; the other entries and the questions are invented.

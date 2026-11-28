@@ -2,7 +2,8 @@
 
     uv run --project 01_Product_Engineering/challenge python use_case/evals/memory_recall.py
 
-No model calls. Every entry and question is synthetic and made by code from the lists below.
+No model calls. The 10 target rulings are modelled on rulings already recorded in
+use_case/decisions.md; the other entries and all the questions are invented, from the lists below.
 The same 10 target rulings and the same 20 questions are used at every size; only the number of
 other rulings around them grows. Two kinds of question per target:
   same words    uses the ruling's own words
@@ -69,6 +70,8 @@ TOPICS = [
 def fillers(count: int, seed: int = 7) -> list[tuple[str, str]]:
     made = [(f"{topic}.{group}.{club}".casefold().replace(" ", "-"), text.format(group=group, club=club))
             for topic, text in TOPICS for group in GROUPS for club in CLUBS]
+    if not 0 <= count <= len(made):
+        raise ValueError(f"{count} filler rulings asked for; {len(made)} can be made")
     random.Random(seed).shuffle(made)
     return made[:count]
 
@@ -79,6 +82,9 @@ def measure(size: int) -> dict:
     random.Random(size).shuffle(entries)
     for subject, text in entries:
         store.rule(SCOPE, subject, text, "synthetic")
+    stored = store.db.execute("SELECT count(*) FROM rulings WHERE superseded_at IS NULL").fetchone()[0]
+    if stored != size:
+        raise ValueError(f"asked for {size} entries, stored {stored}")
     counts = {"same": [0, 0], "other": [0, 0]}
     for subject, _, same, other in TARGETS:
         for kind, question in (("same", same), ("other", other)):
@@ -91,7 +97,8 @@ def measure(size: int) -> dict:
 def report(rows: list[dict]) -> str:
     n = len(TARGETS)
     lines = ["# Memory recall as the store grows", "",
-             "Written by `memory_recall.py`. Synthetic rulings and questions, no model calls.",
+             "Written by `memory_recall.py`. No model calls. The targets are modelled on rulings recorded in",
+             "`decisions.md`; the other entries and the questions are invented.",
              f"The same {n} target rulings and {2 * n} questions at every size.",
              "\"Other words\" questions share only \"the\", \"for\" and, in one, \"name\" with their target.", "",
              "| Entries | Same words: first | Same words: in first 5 | Other words: first | Other words: in first 5 |",

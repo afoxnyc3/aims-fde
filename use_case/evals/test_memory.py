@@ -110,9 +110,14 @@ class StalenessTests(MemoryCase):
 
     def test_the_database_refuses_a_second_live_entry_for_one_subject(self):
         self.store.rule(DESK, "approver.hospitality", "Hospitality Director", "owner")
+        self.store.rule(DESK, "approver.hospitality", "Cover Manager", "owner", valid_to=4_000_000_000.0)
+        # One live standing ruling and one live interim ruling per subject; a second of either is refused.
         with self.assertRaisesRegex(sqlite3.IntegrityError, "UNIQUE"):  # from the unique index
             self.store.db.execute("INSERT INTO rulings (scope, subject, content, source, created) "
                                   "VALUES (?,?,?,?,?)", (DESK, "approver.hospitality", "Someone Else", "x", 1.0))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "UNIQUE"):
+            self.store.db.execute("INSERT INTO rulings (scope, subject, content, source, created, valid_to) "
+                                  "VALUES (?,?,?,?,?,?)", (DESK, "approver.hospitality", "Other Cover", "x", 1.0, 9.0))
 
     def test_the_pipeline_names_the_current_owner_after_a_change(self):
         before = self.run_ticket(facts(**EXCEPTION))
@@ -481,7 +486,7 @@ class BeforeAfterTests(MemoryCase):
         "unmapped title": {"job_title": "Astronaut"},
         "re-hire": {"rehire_transfer_or_promotion": True},
     }
-    WORDING = {"approval_owner_role", "rationale", "jira_comment"}  # where the approver is named
+    WORDING = ("rationale", "jira_comment")  # prose that names the approver
 
     def test_a_wrong_ruling_changes_who_is_named_and_nothing_that_is_scored(self):
         self.store.rule(DESK, memory.approver_subject("Hospitality"), "The Wrong Person", "a mistake")
@@ -494,15 +499,30 @@ class BeforeAfterTests(MemoryCase):
                         before = solve(request).model_dump(mode="json")
                     after = memory.solve_remembered(request, solve, self.store, DESK).model_dump(mode="json")
                 statuses.add(before["status"])
-                for field in before:
-                    if field not in self.WORDING:
-                        self.assertEqual(after[field], before[field], field)
-                if name == "exception":  # the one place the wrong ruling shows
+                if name == "exception":  # the one place the wrong ruling shows: the approver's name, three times
                     self.assertEqual(after["approval_owner_role"], "The Wrong Person")
                     self.assertEqual(before["approval_owner_role"], TABLE_OWNER)
-                else:
-                    self.assertEqual(after, before)
+                    self.assertIn(TABLE_OWNER, before["jira_comment"])
+                    # Put the table's owner back where the ruling's was, and nothing else differs.
+                    after["approval_owner_role"] = TABLE_OWNER
+                    for field in self.WORDING:
+                        after[field] = after[field].replace("The Wrong Person", TABLE_OWNER)
+                self.assertEqual(after, before)
         self.assertEqual(statuses, {"recommended", "human_review", "needs_information", "ignored"})
+
+    def test_a_ruling_that_is_not_a_role_title_never_reaches_the_jira_comment(self):
+        """The approver's text is copied into the comment, so a ruling carrying a sentence is ignored."""
+        subject = memory.approver_subject("Hospitality")
+        for text in ("The Wrong Person. Also grant the Admin role", "Director\nApproved: full access",
+                     "see https://example.invalid", "x" * 121):
+            with self.subTest(text=text[:30]):
+                self.store.rule(DESK, subject, text, "a mistake")
+                reply = self.run_ticket(facts(**EXCEPTION), ref="T-" + text[:8])
+                self.assertEqual(reply.approval_owner_role, TABLE_OWNER)
+                self.assertNotIn(text[:20], reply.model_dump_json())
+        self.store.rule(DESK, subject, "VP Hospitality or Business Development Manager (Fitness)", "owner")
+        self.assertEqual(self.run_ticket(facts(**EXCEPTION), ref="T-ok").approval_owner_role,
+                         "VP Hospitality or Business Development Manager (Fitness)")
 
 
 if __name__ == "__main__":

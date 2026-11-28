@@ -257,13 +257,13 @@ The several-lookups answers were graded in a re-run on 2026-11-18: all three way
 
 ## TC7 — memory, and the tests that target it
 
-The choice, the rejected kinds and the staleness method are the Week 7 section of [`decisions.md`](decisions.md#week-7--memory-tc7). The code is [`01_Product_Engineering/challenge/memory.py`](../01_Product_Engineering/challenge/memory.py), the tests are [`evals/test_memory.py`](evals/test_memory.py), and the spec that names each test is [`specs/memory.md`](specs/memory.md). Memory is off unless `MEMORY_PATH` is set.
+The choice, the rejected kinds and the staleness method are the Week 7 section of [`decisions.md`](decisions.md#week-7--memory-tc7). The code is [`01_Product_Engineering/challenge/memory.py`](../01_Product_Engineering/challenge/memory.py), the tests are [`evals/test_memory.py`](evals/test_memory.py), and the spec, which names the test for each of its criteria, is [`specs/memory.md`](specs/memory.md). Memory is off unless `MEMORY_PATH` is set.
 
 | | What was built |
 | --- | --- |
 | **Kinds** | Semantic (owner rulings; first use: who approves exceptions for a role group) and episodic (a log of each run on a ticket). Procedural rejected: the pipeline is fixed, so there is no method to remember. |
 | **Store** | SQLite, standard library only. No vector store: the decision path reads a ruling by an exact key we choose. |
-| **Staleness** | Supersede-on-write, one live ruling per subject, enforced by the database. Validity windows for interim rulings, which lie over the standing ruling and do not replace it. |
+| **Staleness** | Supersede-on-write: one live standing ruling per subject, enforced by the database. Validity windows for interim rulings (also one live per subject), which lie over the standing ruling and do not replace it. |
 
 The tests, all model-free, run with the rest of `use_case/evals/`:
 
@@ -273,11 +273,11 @@ The tests, all model-free, run with the rest of `use_case/evals/`:
 | Cost saving | passes (13 tests) | A repeat trigger on an unchanged ticket still calling the model. **Measured: 1 model call for the first run, 0 for the repeat; 1 and 1 without memory.** Also a changed ticket, standard or model answered from memory |
 | Truthfulness | passes (6 tests) | The account of a run differing from the test's own record of what happened; the log following the Response's wording instead of its status; a false account passing the check |
 | Leakage | passes (7 tests) | One scope reading another's rulings, runs or kept answers |
-| Before and after | passes (1 test, 7 outcomes) | A wrong ruling changing a field the Week 4 scorers read |
+| Before and after | passes (2 tests, 7 outcomes) | A wrong ruling changing anything but the approver's name; a ruling that is not a role title reaching the Jira comment |
 
-**Before and after on the Week 4 numbers.** `status_accuracy` reads the status and `no_over_privilege` reads the grants. With a deliberately wrong ruling loaded, all seven pipeline outcomes return the same status, grants and every other field as with memory off; only the approver named on an exception differs. So on these two measures memory cannot move the Week 4 numbers in either direction, and what a wrong memory can do is name the wrong approver. **Not measured:** a live re-run of the Week 4 tickets with memory on. It needs the private runner, and by the result above it would be expected to reproduce the saved numbers.
+**Before and after on the Week 4 numbers.** `status_accuracy` reads the status and `no_over_privilege` reads the grants. With a deliberately wrong ruling loaded, all seven pipeline outcomes return the same status and grants as with memory off. The only difference is the approver's name on an exception, in three fields: `approval_owner_role`, the rationale and the Jira comment. So on these two measures memory cannot move the Week 4 numbers in either direction. What a wrong memory can do is name the wrong approver, and because that text reaches the Jira comment, an approver ruling is used only if it reads as role titles; a sentence is ignored. **Not measured:** a live re-run of the Week 4 tickets with memory on. It needs the private runner, and by the result above it would be expected to reproduce the saved numbers.
 
-**Recall as the store grows** ([`evals/memory_recall_results.md`](evals/memory_recall_results.md), synthetic, 10 targets and 20 questions at every size):
+**Recall as the store grows** ([`evals/memory_recall_results.md`](evals/memory_recall_results.md), no model calls; 10 targets modelled on recorded rulings, invented neighbours and questions, 20 questions at every size):
 
 | Entries | Question in the ruling's words: first result | Question in other words: first result | Other words: in first 5 |
 | ---: | ---: | ---: | ---: |
@@ -285,7 +285,7 @@ The tests, all model-free, run with the rest of `use_case/evals/`:
 | 100 | 10 of 10 | 1 of 10 | 1 of 10 |
 | 1,000 | 10 of 10 | 1 of 10 | 1 of 10 |
 
-Full-text search did not get worse with size up to 1,000 entries. Its limit here is vocabulary: a paraphrased question finds its ruling by chance or not at all, at every size. The paraphrased questions were written to share almost no words with their target (only "the", "for" and, in one, "name"), so this is the hard case, not a typical one. That is the reason the decision path uses exact keys, and it is the measurement that would justify search by meaning if associates start searching rulings in their own words.
+Questions in the ruling's own words found it first at every size, up to 1,000 entries. Paraphrased questions did not: the 3 of 10 found in the first five at 10 entries were chance (five results from a ten-entry store, matched on "for"), and they disappeared as the store grew. The one paraphrase found at 100 and 1,000 shares the word "name" with its ruling. So the limit here is vocabulary, not size. The paraphrased questions were written to share almost no words with their target (only "the", "for" and, in one, "name"), so this is the hard case, not a typical one. That is the reason the decision path uses exact keys, and it is the measurement that would justify search by meaning if associates start searching rulings in their own words.
 
 **Limits.** The tests replace the model call with a stub, so they measure the memory and not the model. The cost saving is counted in model calls, not tokens or seconds. The app has no sign-in yet, so a scope separates desks, not people; the history endpoint is off unless `MEMORY_EXPLAIN=1`. How often a ticket triggers the workflow more than once has not been measured, so the size of the saving in production is unknown.
 
@@ -349,6 +349,6 @@ False positives, **measured**: the gates withheld 0 of 43 benign questions (40 a
 
 **Which system this is for:** the onboarding recommendation endpoint, which today names an exception's approver from a table in the code and keeps no record of what it returned.
 
-- **Data:** the rulings to load are the owner's decisions since the standard was published, each with who ruled and when. The first set is the approver per role group, assigned 2026-11-10. The memory database then holds statuses, role titles and, for up to the retention period, Responses that name new hires, so it is company data and lives on the private volume.
+- **Data:** the rulings to load are the owner's decisions since the standard was published, each with who ruled and when. The first set is the approver per role group, assigned 2026-11-10. The memory database then holds statuses, role titles and, for up to the retention period, Responses that carry text from the ticket (the new hire's name, the job title, the access asked for), so it is company data and lives on the private volume.
 - **Model or endpoint:** none added. Memory makes no model call; on a repeat trigger it removes one.
 - **Access or approval:** who may load or change a ruling (today, whoever can reach the database file); the retention period for kept Responses and for the log; and the owner's sign-off that a ruling in memory, not the code table, is the record of who approves. The history endpoint stays off until sign-in and a per-ticket access check exist (Week 9).

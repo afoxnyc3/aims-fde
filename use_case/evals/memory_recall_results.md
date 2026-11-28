@@ -1,6 +1,7 @@
 # Memory recall as the store grows
 
-Written by `memory_recall.py`. Synthetic rulings and questions, no model calls.
+Written by `memory_recall.py`. No model calls. The targets are modelled on rulings recorded in
+`decisions.md`; the other entries and the questions are invented.
 The same 10 target rulings and 20 questions at every size.
 "Other words" questions share only "the", "for" and, in one, "name" with their target.
 

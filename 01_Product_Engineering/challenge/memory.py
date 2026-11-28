@@ -23,7 +23,8 @@ Every read and write takes a scope and nothing crosses it. The app has no signed
 to land.
 
 Privacy: episodes hold statuses, role titles and hashes. The Response kept for a repeat trigger
-names the new hire, so it lives in its own table (replays), is dropped after
+holds text taken from the ticket (the new hire's name, the job title, the access asked for), so
+it lives in its own table (replays), is dropped after
 MEMORY_REPLAY_DAYS (30 unless set), and can be emptied without touching the audit trail. The database file is company data: keep it on the private
 volume, never in the repository or the image.
 """
@@ -350,6 +351,11 @@ def approver_subject(group: str) -> str:
     return "approver." + re.sub(r"[^a-z0-9]+", "-", group.casefold()).strip("-")
 
 
+# An approver ruling is copied into the Jira comment, so it must read as role titles and nothing
+# more: letters, digits and the few marks a title uses, no sentence. Anything else is ignored.
+_APPROVER_TEXT = re.compile(r"[A-Za-z0-9 &/(),'\-]{1,120}")
+
+
 def remembered_approver(group: str | None) -> str | None:
     """The owner ruled to approve exceptions for a role group, if memory holds a ruling that applies now."""
     if not group:
@@ -368,7 +374,12 @@ def remembered_approver(group: str | None) -> str | None:
         if run:
             run["read_failed"] = True
         return None
-    return ruling.content if ruling else None
+    if ruling is None:
+        return None
+    if not _APPROVER_TEXT.fullmatch(ruling.content):
+        LOG.error("the approver ruling for %s is not a role title; using the standard's table", approver_subject(group))
+        return None
+    return ruling.content
 
 
 # A repeat trigger may be answered from memory only if nothing that shaped the first answer has
