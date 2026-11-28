@@ -255,6 +255,40 @@ The second way, the measurements and the draft architecture row are in [`TC5_SUB
 
 The several-lookups answers were graded in a re-run on 2026-11-18: all three ways got 6 of 6 facts right in each of 3 runs (`evals/tc5_measure_graded_2026-11-18_run{1,2,3}.jsonl`; n=3 per way, not a significance test). The guarded tool's extra cost bought no extra right answers on this request. It buys the guards and a smaller caller context.
 
+## TC7 — memory, and the tests that target it
+
+The choice, the rejected kinds and the staleness method are the Week 7 section of [`decisions.md`](decisions.md#week-7--memory-tc7). The code is [`01_Product_Engineering/challenge/memory.py`](../01_Product_Engineering/challenge/memory.py), the tests are [`evals/test_memory.py`](evals/test_memory.py), and the spec that names each test is [`specs/memory.md`](specs/memory.md). Memory is off unless `MEMORY_PATH` is set.
+
+| | What was built |
+| --- | --- |
+| **Kinds** | Semantic (owner rulings; first use: who approves exceptions for a role group) and episodic (a log of each run on a ticket). Procedural rejected: the pipeline is fixed, so there is no method to remember. |
+| **Store** | SQLite, standard library only. No vector store: the decision path reads a ruling by an exact key we choose. |
+| **Staleness** | Supersede-on-write, one live ruling per subject, enforced by the database. Validity windows for interim rulings, which lie over the standing ruling and do not replace it. |
+
+The tests, all model-free, run with the rest of `use_case/evals/`:
+
+| Test | Result | What it would catch |
+| --- | --- | --- |
+| Staleness | passes (9 tests) | A changed ruling still answering with the old value; an expired or replaced ruling still applying; an old answer returned after a ruling changed |
+| Cost saving | passes (13 tests) | A repeat trigger on an unchanged ticket still calling the model. **Measured: 1 model call for the first run, 0 for the repeat; 1 and 1 without memory.** Also a changed ticket, standard or model answered from memory |
+| Truthfulness | passes (6 tests) | The account of a run differing from the test's own record of what happened; the log following the Response's wording instead of its status; a false account passing the check |
+| Leakage | passes (7 tests) | One scope reading another's rulings, runs or kept answers |
+| Before and after | passes (1 test, 7 outcomes) | A wrong ruling changing a field the Week 4 scorers read |
+
+**Before and after on the Week 4 numbers.** `status_accuracy` reads the status and `no_over_privilege` reads the grants. With a deliberately wrong ruling loaded, all seven pipeline outcomes return the same status, grants and every other field as with memory off; only the approver named on an exception differs. So on these two measures memory cannot move the Week 4 numbers in either direction, and what a wrong memory can do is name the wrong approver. **Not measured:** a live re-run of the Week 4 tickets with memory on. It needs the private runner, and by the result above it would be expected to reproduce the saved numbers.
+
+**Recall as the store grows** ([`evals/memory_recall_results.md`](evals/memory_recall_results.md), synthetic, 10 targets and 20 questions at every size):
+
+| Entries | Question in the ruling's words: first result | Question in other words: first result | Other words: in first 5 |
+| ---: | ---: | ---: | ---: |
+| 10 | 10 of 10 | 0 of 10 | 3 of 10 |
+| 100 | 10 of 10 | 1 of 10 | 1 of 10 |
+| 1,000 | 10 of 10 | 1 of 10 | 1 of 10 |
+
+Full-text search did not get worse with size up to 1,000 entries. Its limit here is vocabulary: a paraphrased question finds its ruling by chance or not at all, at every size. The paraphrased questions were written to share almost no words with their target (only "the", "for" and, in one, "name"), so this is the hard case, not a typical one. That is the reason the decision path uses exact keys, and it is the measurement that would justify search by meaning if associates start searching rulings in their own words.
+
+**Limits.** The tests replace the model call with a stub, so they measure the memory and not the model. The cost saving is counted in model calls, not tokens or seconds. The app has no sign-in yet, so a scope separates desks, not people; the history endpoint is off unless `MEMORY_EXPLAIN=1`. How often a ticket triggers the workflow more than once has not been measured, so the size of the saving in production is unknown.
+
 ## Bring it to work
 
 **Project:** We can't decide which roles keep seats under a fixed AI-tool
@@ -310,3 +344,11 @@ Every stakeholder role has a seat in the organisation's Claude workspace; the se
 - **Access or approval:** written approval from the security owner to send attack text to the production endpoint, or a gateway approved for adversarial testing; read access to the server log that now holds the tool arguments, limited to the team; and the owner's sign-off on the ladder table in [`decisions.md`](decisions.md).
 
 False positives, **measured**: the gates withheld 0 of 43 benign questions (40 answerable, 3 that must be declined) on the production model, one run per arm (`evals/tc6/runs/benign-prod-gates-on_20261116-195713.json`). The input rail's first rules refused 12 of 24 held-out legitimate questions and were narrowed to 0 of 24 (`evals/tc6/runs/heldout-legit_20261116-201006.json`, `heldout-legit_20261116-201226.json`); those 24 were written by the rules' author after reading the rules.
+
+### TC7 — memory
+
+**Which system this is for:** the onboarding recommendation endpoint, which today names an exception's approver from a table in the code and keeps no record of what it returned.
+
+- **Data:** the rulings to load are the owner's decisions since the standard was published, each with who ruled and when. The first set is the approver per role group, assigned 2026-11-10. The memory database then holds statuses, role titles and, for up to the retention period, Responses that name new hires, so it is company data and lives on the private volume.
+- **Model or endpoint:** none added. Memory makes no model call; on a repeat trigger it removes one.
+- **Access or approval:** who may load or change a ruling (today, whoever can reach the database file); the retention period for kept Responses and for the log; and the owner's sign-off that a ruling in memory, not the code table, is the record of who approves. The history endpoint stays off until sign-in and a per-ticket access check exist (Week 9).
