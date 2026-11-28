@@ -342,6 +342,18 @@ class TruthfulnessTests(MemoryCase):
                 self.store.db.execute(statement)
         self.assertEqual(self.store.episodes(DESK, "T-1"), original)
 
+    def test_a_caller_cannot_grow_the_log_without_limit(self):
+        """No sign-in yet, and the log cannot be deleted from, so what it accepts is bounded."""
+        size = lambda: self.store.db.execute("SELECT count(*), coalesce(sum(length(ticket_ref)), 0) "  # noqa: E731
+                                             "FROM episodes").fetchone()
+        huge = "T-" + "9" * 1_000_000
+        self.assertEqual(self.run_ticket(facts(), ref=huge).status, Status.RECOMMENDED)  # worked, not logged
+        self.assertEqual(size(), (0, 0))
+        with patch.dict(os.environ, {"MEMORY_MAX_EPISODES": "2"}):
+            for number in range(5):
+                self.assertEqual(self.run_ticket(facts(), ref=f"T-{number}").status, Status.RECOMMENDED)
+        self.assertEqual(size()[0], 2)
+
     def test_forgetting_kept_answers_leaves_the_log(self):
         self.run_ticket(facts())
         self.assertEqual(self.store.forget_replays(DESK, older_than_days=0, at=4_000_000_000.0), 1)

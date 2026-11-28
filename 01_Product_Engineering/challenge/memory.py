@@ -240,6 +240,11 @@ class OnboardingMemory:
                                 (cursor.lastrowid, response))
             return cursor.lastrowid
 
+    def episode_count(self) -> int:
+        """Rows ever written, all scopes. Ids only grow, so this is one index read."""
+        with self.lock:
+            return self.db.execute("SELECT coalesce(max(id), 0) FROM episodes").fetchone()[0]
+
     def episodes(self, scope: str, ticket_ref: str) -> list[Episode]:
         """Everything the app did on one ticket in one scope, oldest first."""
         with self.lock:
@@ -275,6 +280,12 @@ PATH_ENV = "MEMORY_PATH"
 SCOPE_ENV = "MEMORY_SCOPE"
 DEFAULT_SCOPE = "service-desk"
 REPLAY_DAYS_ENV = "MEMORY_REPLAY_DAYS"
+# Nothing here asks who is calling, and the log cannot be deleted from, so what a caller can make it
+# hold is bounded: a reference longer than a ticket key is not logged, and past the row limit the
+# app stops writing and says so, instead of filling the volume. Rate limits belong in front of the app.
+MAX_TICKET_REF_CHARS = 200
+MAX_EPISODES_ENV = "MEMORY_MAX_EPISODES"
+DEFAULT_MAX_EPISODES = 500_000
 DEFAULT_REPLAY_DAYS = 30.0  # a working default, not a retention policy: that decision is open in decisions.md
 _default: tuple[str, OnboardingMemory] | None = None
 _default_lock = threading.Lock()
@@ -306,6 +317,17 @@ def reset_default() -> None:
         if _default is not None:
             _default[1].close()
         _default = None
+
+
+def max_episodes() -> int:
+    try:
+        return max(0, int(os.getenv(MAX_EPISODES_ENV) or DEFAULT_MAX_EPISODES))
+    except ValueError:
+        return DEFAULT_MAX_EPISODES
+
+
+class MemoryRefused(Exception):
+    """This run is worked without memory, for a reason that is logged."""
 
 
 def replay_days() -> float:
@@ -410,12 +432,17 @@ def solve_remembered(request, solve, store: OnboardingMemory, scope: str, identi
     try:
         try:
             _required("ticket_ref", ticket_ref)  # a blank reference cannot be logged or found again
+            if len(ticket_ref) > MAX_TICKET_REF_CHARS:
+                raise MemoryRefused("the ticket reference is too long to log")
+            if store.episode_count() >= max_episodes():
+                LOG.error("the memory log is full (%s rows); runs are no longer logged", max_episodes())
+                raise MemoryRefused("the log is full")
             store.forget_replays(scope, replay_days())
             print_of = fingerprint(request.model_dump_json(), identity or pipeline_identity(),
                                    store.rulings_digest(scope))
             kept = store.replay(scope, ticket_ref, print_of)
-        except (sqlite3.Error, ValueError) as exc:
-            LOG.warning("memory not used for this run (%s)", type(exc).__name__)
+        except (sqlite3.Error, ValueError, MemoryRefused) as exc:
+            LOG.warning("memory not used for this run (%s)", exc if isinstance(exc, MemoryRefused) else type(exc).__name__)
             print_of = None
         if kept:
             episode_id, response_json = kept
