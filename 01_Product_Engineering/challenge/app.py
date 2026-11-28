@@ -7,12 +7,14 @@ split is the point: the API is the product, the UI is disposable.
 
 import json
 import os
+import sqlite3
 from pathlib import Path
 
 from fastapi.responses import HTMLResponse
 from gradio import Error, Server
 from pydantic import ValidationError
 
+import memory
 from corpus import CorpusMissing
 from llm import ReplyError, stream_reply
 from qa import AnswerUnavailable, answer_question, source_page
@@ -96,7 +98,46 @@ def recommend_onboarding_access(onboarding_ticket_json: str) -> str:
         request = Request.model_validate_json(onboarding_ticket_json)
     except ValidationError as exc:
         raise Error(f"Invalid onboarding request: {_validation_details(exc)}") from None
-    return solve(request).model_dump_json()
+    try:
+        store = memory.default()
+    except sqlite3.Error:
+        # An unusable memory file must not stop a recommendation; the ticket is worked without it.
+        memory.LOG.warning("memory database could not be opened; working without it")
+        store = None
+    if store is None:
+        return solve(request).model_dump_json()
+    return memory.solve_remembered(request, solve, store, memory.default_scope()).model_dump_json()
+
+
+@app.api(name="explain_onboarding_decision")
+def explain_onboarding_decision(ticket_ref: str) -> str:
+    """Say what this service did on one onboarding ticket, from its own log.
+
+    Send the ticket reference used in the recommendation request. Returns JSON
+    {"ticket_ref", "runs"}: one entry per run, oldest first, with the status,
+    review reason, approver role and standard version the service returned, and
+    whether the run called the pipeline (`pipeline_ran`) or returned an earlier
+    answer for an unchanged ticket (`replay_of` names that run). An unknown
+    ticket has no runs. The entries are the service's records of its own
+    Responses, not a model's account. Read-only. No names or ticket text.
+
+    Off unless MEMORY_EXPLAIN=1. Nothing here asks who is calling, so anyone who
+    can reach the port and knows a ticket key can read that ticket's history.
+    Turn it on only where the port is reachable by the service desk alone, until
+    sign-in and a per-ticket access check exist (Week 9).
+    """
+    if os.getenv("MEMORY_EXPLAIN") != "1":
+        raise Error("Ticket history is not enabled on this service.")
+    if not isinstance(ticket_ref, str) or not ticket_ref.strip():
+        raise Error("Send a ticket reference.")
+    try:
+        store = memory.default()
+        if store is None:
+            raise Error("Memory is not configured; set MEMORY_PATH.")
+        # The reference is matched exactly as the recommendation request sent it.
+        return json.dumps(memory.explain(store, memory.default_scope(), ticket_ref))
+    except sqlite3.Error:
+        raise Error("The memory database is unavailable. Try again later.") from None
 
 
 @app.api(name="answer_onboarding_question")

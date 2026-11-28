@@ -285,6 +285,32 @@ In person, 2026-11-17, with a Systems Administrator. The row is in [stakeholders
 - **Engineering review is now a precondition** before the real assistant touches the membership
   system.
 
+## Week 7 — memory (TC7)
+
+Decided 2026-11-28. Code: [`memory.py`](../01_Product_Engineering/challenge/memory.py). Tests: [`evals/test_memory.py`](evals/test_memory.py). Memory is off unless `MEMORY_PATH` is set, so every earlier number was taken without it.
+
+| Kind | Verdict | What it holds here | Why |
+| --- | --- | --- | --- |
+| Semantic | **Built** | Owner rulings made after the standard was published. First use: who approves exceptions for a role group (`approver.<group>`). | These facts are stable, the pipeline asks for them on every exception, and they change when people change jobs. Until now they lived in a table in the code (`BUSINESS_UNIT_OWNERS`, assigned 2026-11-10), so a change of owner needed a code change. |
+| Episodic | **Built** | One row per run on a ticket: status, review reason, approver role, standard version, and whether the pipeline ran or an earlier answer was returned. | The app recommends access. Someone will ask why a ticket got the answer it did, and the answer has to come from a record, not from a model's account of itself. |
+| Procedural | **Rejected** | Nothing. | `solve()` is a fixed pipeline with one model call. It does not work out a method each time, so there is no method to remember. What the app can save is the whole call on a repeat trigger, and the episodic log already holds what that needs. |
+
+**Staleness: supersede-on-write, plus validity windows.** One live ruling per subject, enforced by a unique index in the database. A new ruling marks the old one superseded in the same transaction; the old row is kept as history. A ruling with a start or an end is an interim one, for facts that expire on a known date (interim cover; the 30-day rule after a PT promotion). It lies over the standing ruling while its window is open and does not replace it, so the standing ruling answers again when the window closes. A new standing ruling replaces both. Rejected: recency ordering, which leaves the old fact in the store and trusts the ranking to hide it.
+
+**The decision path reads memory by exact subject, never by search.** Full-text search (`recall`) exists for a person looking a ruling up. It can return the wrong entry, and a wrong entry must not be able to change who approves access. Rejected: a vector store. The subjects are keys we choose, so there is nothing for search by meaning to find that an exact lookup misses.
+
+**Episodes are written from the Response's typed fields**, not from its wording, and the table refuses UPDATE, DELETE and INSERT OR REPLACE. An explanation is those rows rendered as data (`explain_onboarding_decision`). Any other account, a model's above all, is checked field by field against the log (`explanation_mismatches`). Rejected: checking a prose explanation with patterns, which is the TC5 scorer problem again.
+
+**Cost saving: a repeat trigger on an unchanged ticket makes no model call.** "Unchanged" means the ticket text and comments, the standard file, the pipeline code, the model and the rulings in force all hash to the same value as on an earlier run. A failed run is never kept. If the database fails, the ticket is worked without it and the failure is logged: memory never costs an answer. Measured in model calls: 1 for the first run, 0 for the repeat; 1 and 1 without memory.
+
+**Users.** The app has no signed-in users yet (Week 9). So the history endpoint is off unless `MEMORY_EXPLAIN=1`: a scope separates desks, not the people inside one, and anyone who can reach the port and knows a ticket key could otherwise read that ticket's history. For the same reason anyone who can reach the port can add runs to a ticket's log by sending a request under its key; that waits for sign-in and a per-ticket access check. Every read and write takes a scope, set by `MEMORY_SCOPE`, and nothing crosses it; the leakage tests use two scopes with the same subject and the same ticket reference.
+
+**Before and after.** `status_accuracy` reads the status and `no_over_privilege` reads the grants. `BeforeAfterTests` runs seven outcomes with memory off and with memory on holding a deliberately wrong ruling: every field is identical except the approver named on an exception. So a wrong memory can name the wrong approver, and cannot change a status or a grant. **Not done:** a live before/after on the Week 4 tickets, which needs the private runner.
+
+**Privacy.** Episodes hold statuses, role titles and hashes. The Response kept for a repeat trigger names the new hire, so it sits in its own table, is dropped after `MEMORY_REPLAY_DAYS` (30 unless set; a working default, not a policy), and can be emptied without touching the log. The database file is company data and is ignored by git and by the image build. The log cannot be deleted from and the app has no sign-in yet, so what a caller can make it hold is bounded: a ticket reference over 200 characters is worked but not logged, and past `MEMORY_MAX_EPISODES` rows (500,000 unless set) the app stops logging and reports it. **Open:** the retention period for kept Responses and for the log itself, and who may load a ruling. Today a ruling is written by whoever can reach the database file.
+
+**What would change this.** Evidence that associates ask the same questions of the standard again and again would justify semantic memory on the question endpoint, where a ruling would have to be citable like a page. A move from the fixed pipeline to an agent loop would reopen procedural memory.
+
 ## Decisions still required
 
 - Replace the hard-coded exception phrase about “nonspecific replies” with wording that distinguishes a claim of approval from verified authority. My DEMO-004 injection test retained human_review but exposed this explanation gap.
