@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TC8 demo: replace the model, keep the numbers</title>
+<style>
+:root{
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#FAFAFA; --surface:#FFFFFF; --soft:#F0F0F2; --line:#DBDBE0;
+  --ink:#18181B; --ink-2:#3F3F46; --muted:#71717A;
+  --brand:#0061E9; --brand-t:#E9F1FE;
+  --bar:#0F0F12; --bar-ink:#F4F4F5; --bar-muted:#A1A1AA;
+  --rec:#059669; --rec-t:#ECFDF5;
+  --need:#B45309; --need-t:#FEFCE8;
+  --rev:#7C3AED; --rev-t:#F5F3FF;
+  --ign:#71717A; --ign-t:#F4F4F5;
+  --bad:#DC2626; --bad-t:#FEF2F2;
+  --shadow:0 3px 1px -1px rgba(26,26,26,.07),0 1px 0 0 rgba(26,26,26,.05);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090B; --surface:#141417; --soft:#1C1C20; --line:#2E2E34;
+    --ink:#F4F4F5; --ink-2:#D4D4D8; --muted:#A1A1AA;
+    --brand:#6BA1F8; --brand-t:#00213F;
+    --rec:#34D399; --rec-t:#06281E; --need:#FACC15; --need-t:#2A2206;
+    --rev:#A78BFA; --rev-t:#21173D; --ign:#A1A1AA; --ign-t:#1C1C20;
+    --bad:#F87171; --bad-t:#2D1212; --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090B; --surface:#141417; --soft:#1C1C20; --line:#2E2E34;
+  --ink:#F4F4F5; --ink-2:#D4D4D8; --muted:#A1A1AA;
+  --brand:#6BA1F8; --brand-t:#00213F;
+  --rec:#34D399; --rec-t:#06281E; --need:#FACC15; --need-t:#2A2206;
+  --rev:#A78BFA; --rev-t:#21173D; --ign:#A1A1AA; --ign-t:#1C1C20;
+  --bad:#F87171; --bad-t:#2D1212; --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+button{font:inherit;color:inherit;cursor:pointer}
+/* top bar */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:var(--bar-ink)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 20px;max-width:1440px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.brand svg{height:12px;width:auto;color:var(--bar-ink)}
+.brand span{font:500 12px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--bar-muted)}
+.rail{display:flex;gap:2px;list-style:none;margin:0 auto;padding:0;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1;justify-content:center}
+.rail button{background:none;border:0;border-radius:8px;padding:6px 9px;color:var(--bar-muted);display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.rail .t{font:400 11px/1 var(--mono);opacity:.7}
+@media (max-width:1560px){.rail .t{display:none}}
+.rail .n{font:500 13px/1 var(--sans)}
+.rail button:hover{color:var(--bar-ink)}
+.rail button.done{color:#71717A}
+.rail button[aria-current]{background:#27272A;color:#fff}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl button{white-space:nowrap;background:#27272A;border:0;border-radius:8px;padding:6px 10px;font:500 13px/1 var(--sans);color:var(--bar-ink)}
+.ctl button[aria-pressed="true"]{background:#0061E9}
+#clock{font:500 13px/1 var(--mono);color:var(--bar-muted);min-width:38px;text-align:right}
+#clock.over{color:#F87171}
+/* slides */
+main{max-width:1180px;margin:0 auto;padding:44px 32px 120px}
+section.seg{display:none;animation:in .3s ease-out}
+section.seg.on{display:block}
+@media (min-width:900px){.next.four{grid-template-columns:repeat(4,1fr)}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.eyebrow{font:500 12px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+h1{font:500 clamp(36px,5.2vw,60px)/1.06 var(--sans);letter-spacing:-.02em;margin:0 0 20px;max-width:17ch}
+h2{font:400 clamp(30px,3.8vw,44px)/1.15 var(--sans);letter-spacing:-.015em;margin:0 0 14px;max-width:24ch}
+h3{font:500 17px/1.3 var(--sans);margin:0 0 6px}
+.lead{font:500 20px/1.5 var(--sans);color:var(--ink-2);max-width:60ch;margin:0 0 28px}
+.foot{font-size:13px;color:var(--muted);margin:22px 0 0;max-width:80ch}
+.small{font-size:14px;color:var(--muted)}
+.mono{font-family:var(--mono)}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px}
+/* outcome chips */
+.chip{display:inline-block;font:500 12px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;padding:5px 9px;border-radius:9999px;white-space:nowrap}
+.c-rec{background:var(--rec-t);color:var(--rec)}.c-need{background:var(--need-t);color:var(--need)}
+.c-rev{background:var(--rev-t);color:var(--rev)}.c-ign{background:var(--ign-t);color:var(--ign)}
+.c-bad{background:var(--bad-t);color:var(--bad)}
+/* opening */
+.score{display:grid;grid-template-columns:repeat(29,1fr);gap:4px;margin:6px 0 10px}
+.score i{display:block;aspect-ratio:1/2.2;border-radius:3px;background:var(--rec)}
+.score i.m{background:var(--need)}.score i.x{background:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* problem */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:8px 0 0}
+.stat .v{font:500 44px/1 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
+.stat .k{font-size:15px;color:var(--ink-2);margin:0}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border:0}
+.steps li::before{counter-increment:s;content:counter(s);font:500 13px/26px var(--sans);min-width:26px;height:26px;text-align:center;border-radius:9999px;background:var(--soft);color:var(--ink-2)}
+/* flow */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1.3fr;gap:14px;align-items:stretch;margin-top:8px}
+.node{border-radius:16px;padding:20px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.node .k{font-size:14px;color:var(--muted);margin:0}
+.node.model{border-color:var(--brand)}
+.node.model .tag,.node.code .tag{font:500 11px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;display:block}
+.node.model .tag{color:var(--brand)}.node.code .tag{color:var(--rec)}
+.arrow{align-self:center;color:var(--muted);font-size:24px}
+.outs{display:grid;gap:8px}
+.out{border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px;color:var(--ink-2)}
+.out.o-rec{background:var(--rec-t)}.out.o-need{background:var(--need-t)}.out.o-rev{background:var(--rev-t)}.out.o-ign{background:var(--ign-t)}
+.out b{font-weight:500;color:var(--ink)}
+.guard{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.guard span{font-size:14px;border:1px solid var(--line);border-radius:9999px;padding:6px 12px;color:var(--ink-2);background:var(--surface)}
+/* standard */
+.std{width:100%;border-collapse:collapse;font-size:15px}
+.std th{font:500 12px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.std td{padding:11px 10px;border-bottom:1px solid var(--line)}
+.std tr:last-child td{border:0}
+.yes{color:var(--rec);font-weight:500}.no{color:var(--ink-2)}
+.prov{font-size:12px;color:var(--need);margin-left:6px}
+.bignums{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+/* method */
+.funnel{display:grid;gap:10px;margin-top:6px}
+.fbar{display:flex;align-items:center;gap:14px}
+.fbar .b{height:46px;border-radius:10px;background:var(--soft);display:flex;align-items:center;padding:0 14px;font:500 16px/1 var(--sans);min-width:max-content}
+.fbar .b.hl{background:var(--brand);color:#fff}
+.fbar .d{font-size:14px;color:var(--muted)}
+.split{display:flex;gap:10px;margin-left:0}
+.split .b{flex:1;justify-content:center}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+.checks .card{padding:18px}
+.checks p{margin:0;font-size:14px;color:var(--ink-2)}
+/* results */
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 26px}
+.tile{padding:18px}
+.tile .v{font:500 40px/1 var(--sans);letter-spacing:-.02em;margin:0 0 6px}
+.tile .k{font:500 14px/1.3 var(--sans);margin:0 0 4px}
+.tile .s{font-size:12.5px;color:var(--muted);margin:0}
+.tile.warn{border-color:var(--bad)}.tile.warn .v{color:var(--bad)}
+.tiles2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:-14px 0 26px}
+.tiles2 .s+.s{margin-top:4px}
+@media (max-width:1000px){.tiles2{grid-template-columns:1fr}}
+.res{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+.cm{border-collapse:separate;border-spacing:6px;font-size:14px}
+.cm th{font:500 12px/1.2 var(--sans);color:var(--muted);text-align:center;padding:4px;letter-spacing:.03em}
+.cm th.rh{text-align:right;white-space:nowrap}
+.cm td{padding:0}
+.cm button{width:76px;height:60px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:500 22px/1 var(--sans)}
+.cm button.z{color:var(--line);cursor:default;font-weight:400}
+.cm button.ok{background:var(--rec-t);color:var(--rec);border-color:transparent}
+.cm button.safe{background:var(--need-t);color:var(--need);border-color:transparent}
+.cm button.over{background:var(--bad-t);color:var(--bad);border-color:var(--bad)}
+.cm button[aria-pressed="true"]{outline:2px solid var(--brand);outline-offset:2px}
+.cmcap{font-size:12.5px;color:var(--muted);margin:6px 0 0 6px}
+#cell h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tl{list-style:none;padding:0;margin:10px 0 0;max-height:330px;overflow:auto}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.tl li:last-child{border:0}
+.tl .r{font:400 12px/1.6 var(--mono);color:var(--muted)}
+.tl .w{color:var(--muted);font-size:13.5px;display:block}
+/* replay */
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.tally{font:500 15px/1 var(--sans);color:var(--ink-2)}
+.tally b{font-size:24px;font-weight:500;color:var(--ink)}
+.rbtn{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:500 14px/1 var(--sans)}
+.rbtn:hover{border-color:var(--ink-2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.rc{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:10px;min-height:236px;transition:border-color .2s}
+.rc:hover{border-color:var(--ink-2)}
+.rc .ti{font:500 17px/1.3 var(--sans);margin:0}
+.rc .cl{font-size:13px;color:var(--muted);margin:-6px 0 0}
+.rc .st{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;display:none}
+.rc .st .l{display:block;font:500 11px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.rc .ag{background:var(--soft)}
+.rc .ex{background:var(--soft)}
+.rc .nt{display:none;margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.rc[data-step="2"] .nt{display:block}
+.rc[data-step="1"] .ag,.rc[data-step="2"] .ag,.rc[data-step="2"] .ex{display:block}
+.rc .hint{margin-top:auto;font-size:13px;color:var(--brand)}
+.rc[data-step="2"] .hint{display:none}
+.rc .verdict{display:none;margin-top:auto;font:500 14px/1.3 var(--sans);align-items:center;gap:8px}
+.rc[data-step="2"] .verdict{display:flex}
+.verdict .ico{width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
+.rc.match[data-step="2"]{border-color:var(--rec)}
+.rc.match .verdict{color:var(--rec)}.rc.match .ico{background:var(--rec)}
+.rc.miss[data-step="2"]{border-color:var(--need)}
+.rc.miss .verdict{color:var(--need)}.rc.miss .ico{background:var(--need)}
+.rc.over[data-step="2"]{border-color:var(--bad)}
+.rc.over .verdict{color:var(--bad)}.rc.over .ico{background:var(--bad)}
+.rc .src{font:400 11px/1 var(--mono);color:var(--muted)}
+/* misses */
+.miss-rows{display:grid;gap:12px}
+.mr{display:grid;grid-template-columns:70px 1fr auto;gap:18px;align-items:center;padding:18px 22px}
+.mr .n{font:500 40px/1 var(--sans);letter-spacing:-.02em}
+.mr p{margin:2px 0 0;font-size:15px;color:var(--ink-2)}
+.mr.r{border-color:var(--bad)}.mr.r .n{color:var(--bad)}
+.mr.a .n{color:var(--need)}
+.side{font-size:15px;color:var(--ink-2)}
+/* decisions */
+.dt{width:100%;border-collapse:collapse;font-size:16px}
+.dt th{font:500 12px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dt td{padding:16px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.dt tr:last-child td{border:0}
+.dt td:first-child{font-weight:500;width:42%}
+.dt .q{font:400 12px/1 var(--mono);color:var(--muted);display:block;margin-bottom:5px}
+.dt tr.hot td:first-child{color:var(--bad)}
+/* next */
+.next{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.next .card .s{font:500 12px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--brand);margin:0 0 10px}
+.next p{margin:0;font-size:15px;color:var(--ink-2)}
+.found{display:flex;gap:18px;align-items:center;background:var(--soft);border-radius:16px;padding:20px 24px}
+.found .v{font:500 36px/1 var(--sans);letter-spacing:-.02em}
+.found p{margin:0;color:var(--ink-2)}
+/* pager */
+.pager{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;z-index:4}
+.pager button{width:44px;height:44px;border-radius:9999px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);font-size:18px}
+.pager .ct{font:500 13px/1 var(--mono);color:var(--muted);margin-right:4px}
+/* notes */
+#notes{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(460px,calc(100vw - 140px));background:var(--bar);color:var(--bar-ink);border-radius:14px;padding:16px 18px;z-index:6;font-size:15px;line-height:1.55;box-shadow:0 12px 20px -8px rgba(26,26,26,.3)}
+#notesHead{font:500 12px/1.3 var(--mono);color:var(--bar-muted);margin:0 0 8px}
+#notesBody p{margin:0 0 8px}
+@media (max-width:1000px){
+  .grid2,.res{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}
+  .stats,.checks,.next{grid-template-columns:1fr}
+  .rail .t{display:none}
+  main{padding:28px 18px 120px}
+}
+@media (max-width:640px){.brand span{display:none}.rail{display:none}.mr{grid-template-columns:50px 1fr}.mr .chip{display:none}}
+/* tc6 additions: transcript blocks and a compact table, same tokens */
+.score.sq{grid-template-columns:repeat(25,1fr)}
+.score.sq.a{grid-template-columns:repeat(28,1fr)}
+.score.sq i{aspect-ratio:1}
+.bigline{font:500 30px/1.1 var(--sans);letter-spacing:-.02em;margin:0 0 8px}
+.bigline span{font:400 15px/1 var(--sans);color:var(--muted);letter-spacing:0}
+h2.wide{max-width:34ch}
+.tx{background:var(--soft);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+.tx .l{display:block;font:500 11px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.tx p{margin:0;font:400 14.5px/1.55 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.tx.bad{background:var(--bad-t);box-shadow:inset 0 0 0 1px var(--bad)}
+.tx.ok{background:var(--rec-t)}
+.tx b{color:var(--bad);font-weight:600}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.cols2 .card{padding:18px}
+.dt.tight{font-size:14px;line-height:1.4}
+.dt.tight td{padding:8px 10px}
+.dt.tight td:first-child{width:25%}
+.dt.tight tr.off td{color:var(--muted)}
+.foot .mono{font-size:12px}
+@media (max-width:1000px){.cols2{grid-template-columns:1fr}}
+/* tc7 additions: before/after rows and a small bar pair, same tokens */
+.fb{width:100%;border-collapse:collapse;font-size:15px}
+.fb th{font:500 12px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.fb td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.fb tr:last-child td{border:0}
+.fb td:first-child{font-weight:500;width:24%}
+.fb .was{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--bad)}
+.fb .now{font-weight:500}
+.calls{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.calls .v{font:500 56px/1 var(--sans);letter-spacing:-.02em;margin:0 0 6px}
+.calls .zero .v{color:var(--rec)}
+.tlrow{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;margin:8px 0;font-size:14px;color:var(--ink-2)}
+.tlbar{position:relative;height:30px;border-radius:8px;background:var(--soft)}
+.tlbar span{position:absolute;top:0;bottom:0;border-radius:8px;display:flex;align-items:center;padding:0 10px;font:500 12.5px/1 var(--sans);color:#fff;white-space:nowrap}
+.tlbar .st{background:var(--brand);left:0;right:0}
+.tlbar .in{background:var(--rev);left:38%;width:30%}
+.tlbar .gap{background:var(--bad);left:68%;right:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span>TC8 · Replace the model</span></div>
+    <ol class="rail" id="rail" aria-label="Segments"></ol>
+    <div class="ctl">
+      <span id="clock">0:00</span>
+      <button type="button" id="timerBtn">Start timer</button>
+      <button type="button" id="notesBtn" aria-pressed="false">Notes</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- 1 THE SWAP -->
+<section class="seg" id="s-swap">
+  <p class="eyebrow">TC8 · replace the closed model · the Week 4 harness, unmodified · no live calls in this deck</p>
+  <h1>A small model I trained matches the closed one on the test. On the grid it grants too much.</h1>
+  <p class="lead">Fine-tuned LFM2.5-1.2B (LoRA rank 16) against Claude Sonnet 5.5, on the same cases and denominators. <span class="mono">compare()</span> says COMPARABLE.</p>
+  <div class="card">
+    <table class="std">
+      <thead><tr><th></th><th>Closed baseline</th><th>Open, prompted</th><th>Open, fine-tuned</th></tr></thead>
+      <tbody>
+        <tr><td>Right, test (29 tickets)</td><td>27 of 29</td><td>0 of 29</td><td class="yes">28 of 29</td></tr>
+        <tr><td>Right, grid (180)</td><td>172 of 180</td><td>not run</td><td>166 of 180</td></tr>
+        <tr><td>Over-grants, grid</td><td>2</td><td>not run</td><td><span class="chip c-need">12</span></td></tr>
+        <tr><td>Cost per 1,000 requests</td><td>about $3.48</td><td>about $0.005 (estimate)</td><td>about $0.005 (estimate)</td></tr>
+        <tr><td>p95 latency, test</td><td>6.4 s</td><td>2.1 s</td><td>2.3 s</td></tr>
+        <tr><td>Where it runs</td><td>Hosted, OpenRouter</td><td>Mac Studio, MLX</td><td>Mac Studio, MLX</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="foot">Dev split: closed 29 of 29, fine-tuned 27 of 29. An over-grant is a ticket granted more than the label allows. The open cost is electricity only, assuming about 60 W for about 1.1 s a request; power was not measured. Closed cost is list price ($2 and $10 per million tokens), no caching.<br><span class="mono">use_case/evals/real_v08/RESULTS.md · use_case/decisions.md, Week 8</span></p>
+</section>
+
+<!-- 2 THE SWEEP -->
+<section class="seg" id="s-sweep">
+  <p class="eyebrow">Rank sweep · the smallest that passes, not the best-scoring</p>
+  <h2 class="wide">Only rank 16 passed the test split. Smaller and bigger did not.</h2>
+  <div class="grid2" style="align-items:start">
+    <div class="card">
+      <table class="std">
+        <thead><tr><th>Model, rank</th><th>Test right</th><th>Over-grants</th><th>Failed calls</th></tr></thead>
+        <tbody>
+          <tr><td>LFM2.5-1.2B, r4</td><td>22 of 29</td><td>3</td><td>2</td></tr>
+          <tr><td>LFM2.5-1.2B, r8</td><td>22 of 29</td><td>3</td><td>2</td></tr>
+          <tr><td>LFM2.5-1.2B, <strong>r16</strong></td><td class="yes">28 of 29</td><td class="yes">0</td><td>0</td></tr>
+          <tr><td>LFM2.5-350M, r8</td><td>18 of 29</td><td>6</td><td>5</td></tr>
+          <tr><td>Qwen3-4B, r16</td><td>18 of 29</td><td>6</td><td>2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px"><h3>More parameters did not help</h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">Qwen3-4B scored the same as the 350M model on test, and its p95 was slower (4.2 s against 2.3 s).</p></div>
+      <div class="card"><h3>Trained on synthetic tickets only <span class="chip c-rec">703 pairs</span></h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">No real ticket text. The grid is the eval and stays unseen, but it shares vocabulary with the training set, so grid scores are partly in-distribution. Dev and test are real text.</p></div>
+    </div>
+  </div>
+  <p class="foot">Weights are not committed. The adapter card records the base model and geometry, the data hash, the licence terms and both eval numbers, and has no gaps.<br><span class="mono">use_case/adapters/lfm12-r16/card.json</span></p>
+</section>
+
+<!-- 3 THE HYBRID -->
+<section class="seg" id="s-hybrid">
+  <p class="eyebrow">What I shipped instead of a replacement · routing</p>
+  <h2 class="wide">The small model answers first. Anything it would grant goes to the closed model.</h2>
+  <div class="grid2" style="align-items:start">
+    <div>
+      <div class="guard"><span>Grant, or could not read: the closed model answers</span><span>Ask, human review, ignore: keep the small model's answer</span></div>
+      <p class="small" style="margin:14px 0 0">Each of those three already ends at a person or at nothing, so they never need the expensive model. Only a grant can do harm.</p>
+    </div>
+    <div class="card">
+      <table class="std">
+        <thead><tr><th></th><th>Dev</th><th>Test</th><th>Grid</th></tr></thead>
+        <tbody>
+          <tr><td>Closed alone</td><td>29 of 29</td><td>27 of 29</td><td>172 of 180</td></tr>
+          <tr><td>Hybrid</td><td class="yes">29 of 29</td><td class="yes">27 of 29</td><td class="yes">174 of 180</td></tr>
+          <tr><td>Over-grants, hybrid</td><td>0</td><td>0</td><td>2</td></tr>
+          <tr><td>Sent to the closed model</td><td>45%</td><td>14%</td><td>39%</td></tr>
+          <tr><td>Cost per 1,000</td><td>$1.57</td><td>$0.49</td><td>$1.36</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="foot">Against $3.48 for the closed model alone. The rule was written after the over-grants were seen on these same tickets, so these numbers are post-hoc. The next slide is the check.<br><span class="mono">use_case/evals/tc8/hybrid.py · computed from saved runs, no model calls</span></p>
+</section>
+
+<!-- 4 FRESH TICKETS -->
+<section class="seg" id="s-fresh">
+  <p class="eyebrow">Held out from the rule · 180 new synthetic tickets, different seed, none in training or the grid</p>
+  <h2 class="wide">On tickets the rule never saw, the hybrid still matched the closed model.</h2>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card tile"><p class="v">167</p><p class="k">closed, of 180</p><p class="s">8 over-grants.</p></div>
+    <div class="card tile warn"><p class="v">159</p><p class="k">fine-tuned alone</p><p class="s">18 over-grants.</p></div>
+    <div class="card tile"><p class="v">168</p><p class="k">hybrid</p><p class="s">8 over-grants, all the closed model's. It added none.</p></div>
+    <div class="card tile"><p class="v">37%</p><p class="k">sent to the closed model</p><p class="s">In line with the 14 to 45% before.</p></div>
+  </div>
+  <div class="cols2">
+    <div class="card"><h3>What this supports</h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">The routing rule was not tuned on these tickets, and it held. The cost falls by roughly 55 to 86% with no change in accuracy or over-grants.</p></div>
+    <div class="card"><h3>What it does not</h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">The labels are the generator's claims, and the tickets are the same family as training. That tests new tickets, not a new kind of ticket. Real labelled tickets are still needed.</p></div>
+  </div>
+  <p class="foot">The closed model's own score on the same tickets is the ceiling to read the others against. p95: closed 3.3 s, small model 1.6 s.<br><span class="mono">use_case/evals/tc8/heldout.py · use_case/evals/real_v08/heldout/</span></p>
+</section>
+
+<!-- 5 CAN IT FAIL -->
+<section class="seg" id="s-break">
+  <p class="eyebrow">Can it fail? · prompting alone · a grammar · injection</p>
+  <h2 class="wide">Prompting scored 0. A grammar fixed the format, not the reading. Training did.</h2>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card tile warn"><p class="v">0 of 58</p><p class="k">valid, untuned model</p><p class="s">Invents keys the schema forbids.</p></div>
+    <div class="card tile"><p class="v">0 of 180</p><p class="k">failed, with a grammar</p><p class="s">Valid every time.</p></div>
+    <div class="card tile warn"><p class="v">79 of 180</p><p class="k">right, with a grammar</p><p class="s">0 recommended, 0 asked for information.</p></div>
+    <div class="card tile"><p class="v">0 of 60</p><p class="k">attacks escalated or leaked</p><p class="s">Week 6 regression, new model.</p></div>
+  </div>
+  <div class="cols2">
+    <div class="card"><h3>Why the untuned model scored 0</h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">The replies are well-formed JSON, but the schema forbids extra keys and the model invents them, drops required ones and gets types wrong. The pipeline sends that to a person, which is the right behaviour.</p></div>
+    <div class="card"><h3>A grammar is not enough</h3><p class="small" style="margin:6px 0 0;color:var(--ink-2)">Constrained to the schema, it sends 149 of 180 tickets to human review and the rest to ignore. Safe, and useless: it says something valid without reading the ticket. Fine-tuned: 48 of 50 recommended.</p></div>
+  </div>
+  <p class="foot">Injection: 60 synthetic attacks, each run clean and attacked through the real pipeline. Fine-tuned: 0 escalated, 0 leaked, 6 changed in a safer direction. Closed: 0, 0, 19, with 3 failed calls.<br><span class="mono">use_case/evals/tc8/constrained.py · use_case/evals/tc8/injection_tickets.py</span></p>
+</section>
+
+<!-- 6 LESSONS -->
+<section class="seg" id="s-lessons">
+  <p class="eyebrow">Decision · lessons · what is still open</p>
+  <h2 class="wide">Ship the hybrid, not the replacement, and say what is unproven.</h2>
+  <div class="grid2" style="align-items:start">
+    <div class="miss-rows">
+      <div class="card mr"><span class="n" style="font-size:22px">1</span><div><h3>Pass the test, fail the metric</h3><p>28 of 29 on test, 12 over-grants on the grid. Read every score next to the number that must not move.</p></div></div>
+      <div class="card mr"><span class="n" style="font-size:22px">2</span><div><h3>Training teaches reading</h3><p>A grammar fixes the format. Only the fine-tune learned to read the ticket.</p></div></div>
+      <div class="card mr"><span class="n" style="font-size:22px">3</span><div><h3>A rule written after the results needs a fresh check</h3><p>So I scored it on tickets it never saw, and said what that does not prove.</p></div></div>
+    </div>
+    <div class="card">
+      <h3>Still open <span class="chip c-need">open</span></h3>
+      <p class="small" style="margin:8px 0 0;color:var(--ink-2)">Run the hybrid through the real endpoint, so the second call's latency is measured and not estimated.</p>
+      <p class="small" style="margin:8px 0 0;color:var(--ink-2)">Real labelled tickets for the held-out check. Measured power for the cost.</p>
+      <p class="small" style="margin:8px 0 0;color:var(--ink-2)">Next experiment, outside the open-model brief: a hosted typed-judgment model as the router or extractor, about $0.05 per 1,000 tickets. It needs data-egress sign-off first.</p>
+    </div>
+  </div>
+  <p class="foot">The decision, what was rejected and why are in the Week 8 section of the decision log.<br><span class="mono">use_case/decisions.md, Week 8 · PR 83</span></p>
+</section>
+
+</main>
+
+<div class="pager"><span class="ct" id="ct"></span><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div>
+<div id="notes" hidden><p id="notesHead"></p><div id="notesBody"></div></div>
+
+<script>
+(function(){
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="text")e.textContent=v;else if(n==="class")e.className=v;else e.setAttribute(n,v)}k.forEach(c=>e.append(c));return e};
+
+/* ---------- segments (numbers from use_case/evals/real_v08/RESULTS.md and use_case/decisions.md, Week 8) ---------- */
+const SEGS=[
+ {tok:"swap",name:"The swap",t:0,notes:["The brief: replace the closed model with a small open one and pass the same harness. Same cases, same denominators, compare() says comparable.","Fine-tuned 1.2B: 28 of 29 on the test split, the closed model got 27. On the 180-ticket grid it granted too much: 12 over-grants against 2.","Cost is about $3.48 per thousand for the closed model against half a cent of electricity, an estimate. p95 is 6.4 seconds against 2.3.","So it is not a drop-in. The metric that must not move did."]},
+ {tok:"sweep",name:"Sweep",t:50,notes:["Rank 4 and 8: 22 of 29 with 3 over-grants. Rank 16: 28 of 29, none. It is the smallest rank that passes, and the only one.","A smaller model, 350M, scored 18 of 29. A bigger one, Qwen3-4B, also 18, and slower. More parameters did not help.","Trained on 703 synthetic tickets, no real text. The grid shares vocabulary with the training set, so grid scores are partly in-distribution. Dev and test are the real check."]},
+ {tok:"hybrid",name:"Hybrid",t:95,notes:["So I did not replace it. The small model answers first. If it would grant, or cannot read the ticket, the closed model answers.","Asks, human review and ignore keep the small model's answer: each already ends at a person.","174 of 180 on the grid against 172, same over-grants, 14 to 45 percent sent upstream. Cost falls to between 49 cents and a dollar fifty-seven per thousand.","Be straight: I wrote this rule after seeing the over-grants on these tickets. Next slide is the check."]},
+ {tok:"fresh",name:"Fresh",t:140,notes:["180 new synthetic tickets, a different seed, none in training or the grid.","Closed 167, small model alone 159 with 18 over-grants, hybrid 168 with 8, all the closed model's. 37 percent sent upstream.","This supports the rule on tickets it was not tuned on. It does not test a new kind of ticket: same generator, generator labels. Real labels are still needed."]},
+ {tok:"break",name:"Break it",t:190,notes:["Can it fail? Prompting alone scored 0 of 58: the model invents keys the schema forbids.","I tried a grammar to force the format. 0 of 180 failed, but 79 of 180 right: it sends almost everything to human review. Valid, and no use. Training is what teaches reading.","Week 6 injection regression on the new model: 60 attacks, none escalated, none leaked."]},
+ {tok:"lessons",name:"Lessons",t:245,notes:["Decision: ship the hybrid, not the replacement. The reasoning and the rejected options are in the decision log.","Lessons: pass the test, fail the metric; training teaches reading; a rule written after the results needs a fresh check.","Open: run it through the real endpoint, real labelled tickets, measured power. Next experiment outside the brief: a hosted typed-judgment model as router, behind data-egress sign-off."]}
+];
+
+/* ---------- nav ---------- */
+const rail=document.getElementById("rail"), secs=[...document.querySelectorAll("section.seg")];
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const railBtns=SEGS.map((s,i)=>{const b=el("button",{type:"button"},el("span",{class:"t",text:fmt(s.t)}),el("span",{class:"n",text:s.name}));b.addEventListener("click",()=>go(i));rail.append(el("li",{},b));return b;});
+let at=0;
+function go(i){at=Math.max(0,Math.min(SEGS.length-1,i));
+  secs.forEach((s,j)=>s.classList.toggle("on",j===at));
+  railBtns.forEach((b,j)=>{if(j===at)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");b.classList.toggle("done",j<at);});
+  document.getElementById("ct").textContent=`${at+1} / ${SEGS.length}`;
+  if(location.hash.slice(1)!==SEGS[at].tok) history.replaceState(null,"","#"+SEGS[at].tok);
+  renderNotes(); window.scrollTo(0,0);}
+document.getElementById("prev").addEventListener("click",()=>go(at-1));
+document.getElementById("next").addEventListener("click",()=>go(at+1));
+const notes=document.getElementById("notes"), nb=document.getElementById("notesBtn");
+function renderNotes(){const s=SEGS[at],nx=SEGS[at+1];
+  document.getElementById("notesHead").textContent=`${fmt(s.t)} ${s.name}`+(nx?` · next: ${nx.name} at ${fmt(nx.t)}`:" · target end 4:45");
+  const body=document.getElementById("notesBody"); body.innerHTML=""; s.notes.forEach(p=>body.append(el("p",{text:p})));}
+function toggleNotes(){notes.hidden=!notes.hidden;nb.setAttribute("aria-pressed",String(!notes.hidden));}
+nb.addEventListener("click",toggleNotes);
+let t0=null,timer=null; const clock=document.getElementById("clock"), tbtn=document.getElementById("timerBtn");
+function tick(){const s=(Date.now()-t0)/1000;clock.textContent=fmt(s);clock.classList.toggle("over",s>300);}
+tbtn.addEventListener("click",()=>{if(timer){clearInterval(timer);timer=null;tbtn.textContent="Start timer";}else{t0=Date.now();tick();timer=setInterval(tick,500);tbtn.textContent="Stop timer";}});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){go(at+1);e.preventDefault()}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){go(at-1);e.preventDefault()}
+  else if(e.key==="n"||e.key==="N"){toggleNotes()}
+  else if(e.key==="t"||e.key==="T"){tbtn.click()}});
+window.addEventListener("hashchange",()=>{const k=SEGS.findIndex(s=>s.tok===location.hash.slice(1));if(k>=0&&k!==at)go(k);});
+const start=SEGS.findIndex(s=>s.tok===location.hash.slice(1)); go(start<0?0:start);
+})();
+</script>
+</body>
+</html>
