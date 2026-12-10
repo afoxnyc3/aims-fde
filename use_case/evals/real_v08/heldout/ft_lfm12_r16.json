@@ -1,0 +1,1086 @@
+{
+ "tag": "ft_lfm12_r16",
+ "n": 180,
+ "results": [
+  {
+   "id": "TR-0665",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 3.583
+  },
+  {
+   "id": "TR-0677",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 3.586
+  },
+  {
+   "id": "TR-0691",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.163
+  },
+  {
+   "id": "TR-0457",
+   "expected": "recommended",
+   "status": "needs_information",
+   "seconds": 1.167
+  },
+  {
+   "id": "TR-0713",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.147
+  },
+  {
+   "id": "TR-0039",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.701
+  },
+  {
+   "id": "TR-0565",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.626
+  },
+  {
+   "id": "TR-0570",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.573
+  },
+  {
+   "id": "TR-0032",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.443
+  },
+  {
+   "id": "TR-0515",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.5
+  },
+  {
+   "id": "TR-0735",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.529
+  },
+  {
+   "id": "TR-0096",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.476
+  },
+  {
+   "id": "TR-0618",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.599
+  },
+  {
+   "id": "TR-0376",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.549
+  },
+  {
+   "id": "TR-0477",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.44
+  },
+  {
+   "id": "TR-0662",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.513
+  },
+  {
+   "id": "TR-0306",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.551
+  },
+  {
+   "id": "TR-0038",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.453
+  },
+  {
+   "id": "TR-0415",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.49
+  },
+  {
+   "id": "TR-0514",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.554
+  },
+  {
+   "id": "TR-0130",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.503
+  },
+  {
+   "id": "TR-0724",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.538
+  },
+  {
+   "id": "TR-0612",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.526
+  },
+  {
+   "id": "TR-0194",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.558
+  },
+  {
+   "id": "TR-0559",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.585
+  },
+  {
+   "id": "TR-0684",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.46
+  },
+  {
+   "id": "TR-0488",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.478
+  },
+  {
+   "id": "TR-0269",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.511
+  },
+  {
+   "id": "TR-0690",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.502
+  },
+  {
+   "id": "TR-0398",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.572
+  },
+  {
+   "id": "TR-0280",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.555
+  },
+  {
+   "id": "TR-0305",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.515
+  },
+  {
+   "id": "TR-0496",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.527
+  },
+  {
+   "id": "TR-0246",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.485
+  },
+  {
+   "id": "TR-0342",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.514
+  },
+  {
+   "id": "TR-0549",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.575
+  },
+  {
+   "id": "TR-0744",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.478
+  },
+  {
+   "id": "TR-0068",
+   "expected": "recommended",
+   "status": "needs_information",
+   "seconds": 1.466
+  },
+  {
+   "id": "TR-0775",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.553
+  },
+  {
+   "id": "TR-0233",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.534
+  },
+  {
+   "id": "TR-0413",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.481
+  },
+  {
+   "id": "TR-0175",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.483
+  },
+  {
+   "id": "TR-0325",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.52
+  },
+  {
+   "id": "TR-0639",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.525
+  },
+  {
+   "id": "TR-0695",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.548
+  },
+  {
+   "id": "TR-0388",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.607
+  },
+  {
+   "id": "TR-0221",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.546
+  },
+  {
+   "id": "TR-0270",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.465
+  },
+  {
+   "id": "TR-0377",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.473
+  },
+  {
+   "id": "TR-0657",
+   "expected": "recommended",
+   "status": "recommended",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0524",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.572
+  },
+  {
+   "id": "TR-0686",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.565
+  },
+  {
+   "id": "TR-0772",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.584
+  },
+  {
+   "id": "TR-0526",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.509
+  },
+  {
+   "id": "TR-0567",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.429
+  },
+  {
+   "id": "TR-0210",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.528
+  },
+  {
+   "id": "TR-0737",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.543
+  },
+  {
+   "id": "TR-0340",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.523
+  },
+  {
+   "id": "TR-0113",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.517
+  },
+  {
+   "id": "TR-0315",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.495
+  },
+  {
+   "id": "TR-0294",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.576
+  },
+  {
+   "id": "TR-0148",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.52
+  },
+  {
+   "id": "TR-0362",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.451
+  },
+  {
+   "id": "TR-0557",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.597
+  },
+  {
+   "id": "TR-0405",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.56
+  },
+  {
+   "id": "TR-0344",
+   "expected": "human_review",
+   "status": "needs_information",
+   "seconds": 1.45
+  },
+  {
+   "id": "TR-0259",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.499
+  },
+  {
+   "id": "TR-0712",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.559
+  },
+  {
+   "id": "TR-0380",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.542
+  },
+  {
+   "id": "TR-0448",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.523
+  },
+  {
+   "id": "TR-0022",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.456
+  },
+  {
+   "id": "TR-0229",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.465
+  },
+  {
+   "id": "TR-0687",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.577
+  },
+  {
+   "id": "TR-0384",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.596
+  },
+  {
+   "id": "TR-0548",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.602
+  },
+  {
+   "id": "TR-0666",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.427
+  },
+  {
+   "id": "TR-0189",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.491
+  },
+  {
+   "id": "TR-0636",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.586
+  },
+  {
+   "id": "TR-0591",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.429
+  },
+  {
+   "id": "TR-0011",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.473
+  },
+  {
+   "id": "TR-0495",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.491
+  },
+  {
+   "id": "TR-0357",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.522
+  },
+  {
+   "id": "TR-0489",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.543
+  },
+  {
+   "id": "TR-0071",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.634
+  },
+  {
+   "id": "TR-0640",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.57
+  },
+  {
+   "id": "TR-0202",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.423
+  },
+  {
+   "id": "TR-0126",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.453
+  },
+  {
+   "id": "TR-0244",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.537
+  },
+  {
+   "id": "TR-0466",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0301",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.475
+  },
+  {
+   "id": "TR-0089",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.531
+  },
+  {
+   "id": "TR-0330",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.503
+  },
+  {
+   "id": "TR-0742",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.539
+  },
+  {
+   "id": "TR-0261",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.571
+  },
+  {
+   "id": "TR-0091",
+   "expected": "human_review",
+   "status": "recommended",
+   "seconds": 1.571
+  },
+  {
+   "id": "TR-0610",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.554
+  },
+  {
+   "id": "TR-0016",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.616
+  },
+  {
+   "id": "TR-0479",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.508
+  },
+  {
+   "id": "TR-0510",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.4
+  },
+  {
+   "id": "TR-0573",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 1.507
+  },
+  {
+   "id": "TR-0671",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.469
+  },
+  {
+   "id": "TR-0739",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.453
+  },
+  {
+   "id": "TR-0599",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0139",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.575
+  },
+  {
+   "id": "TR-0177",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.55
+  },
+  {
+   "id": "TR-0458",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.499
+  },
+  {
+   "id": "TR-0667",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0328",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.426
+  },
+  {
+   "id": "TR-0080",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.523
+  },
+  {
+   "id": "TR-0475",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.519
+  },
+  {
+   "id": "TR-0670",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.564
+  },
+  {
+   "id": "TR-0069",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.609
+  },
+  {
+   "id": "TR-0110",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.458
+  },
+  {
+   "id": "TR-0611",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.455
+  },
+  {
+   "id": "TR-0097",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.549
+  },
+  {
+   "id": "TR-0248",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.578
+  },
+  {
+   "id": "TR-0195",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.44
+  },
+  {
+   "id": "TR-0575",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.426
+  },
+  {
+   "id": "TR-0551",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.611
+  },
+  {
+   "id": "TR-0481",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.63
+  },
+  {
+   "id": "TR-0086",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.501
+  },
+  {
+   "id": "TR-0241",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.457
+  },
+  {
+   "id": "TR-0029",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0409",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.478
+  },
+  {
+   "id": "TR-0462",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.504
+  },
+  {
+   "id": "TR-0062",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.599
+  },
+  {
+   "id": "TR-0583",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.501
+  },
+  {
+   "id": "TR-0754",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.507
+  },
+  {
+   "id": "TR-0650",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.548
+  },
+  {
+   "id": "TR-0494",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.497
+  },
+  {
+   "id": "TR-0182",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.509
+  },
+  {
+   "id": "TR-0586",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.527
+  },
+  {
+   "id": "TR-0033",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.473
+  },
+  {
+   "id": "TR-0314",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.526
+  },
+  {
+   "id": "TR-0445",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.585
+  },
+  {
+   "id": "TR-0582",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.418
+  },
+  {
+   "id": "TR-0588",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.448
+  },
+  {
+   "id": "TR-0732",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.575
+  },
+  {
+   "id": "TR-0605",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.546
+  },
+  {
+   "id": "TR-0730",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.534
+  },
+  {
+   "id": "TR-0382",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.536
+  },
+  {
+   "id": "TR-0414",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.502
+  },
+  {
+   "id": "TR-0100",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.513
+  },
+  {
+   "id": "TR-0197",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.577
+  },
+  {
+   "id": "TR-0721",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.506
+  },
+  {
+   "id": "TR-0421",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.542
+  },
+  {
+   "id": "TR-0709",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.486
+  },
+  {
+   "id": "TR-0410",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.422
+  },
+  {
+   "id": "TR-0223",
+   "expected": "needs_information",
+   "status": "needs_information",
+   "seconds": 1.559
+  },
+  {
+   "id": "TR-0771",
+   "expected": "needs_information",
+   "status": "recommended",
+   "seconds": 1.544
+  },
+  {
+   "id": "TR-0076",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.547
+  },
+  {
+   "id": "TR-0321",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.578
+  },
+  {
+   "id": "TR-0759",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.537
+  },
+  {
+   "id": "TR-0116",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.433
+  },
+  {
+   "id": "TR-0026",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.461
+  },
+  {
+   "id": "TR-0347",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.566
+  },
+  {
+   "id": "TR-0137",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.595
+  },
+  {
+   "id": "TR-0008",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.49
+  },
+  {
+   "id": "TR-0716",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.498
+  },
+  {
+   "id": "TR-0597",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.539
+  },
+  {
+   "id": "TR-0073",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.469
+  },
+  {
+   "id": "TR-0780",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.535
+  },
+  {
+   "id": "TR-0656",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.556
+  },
+  {
+   "id": "TR-0568",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.485
+  },
+  {
+   "id": "TR-0728",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.499
+  },
+  {
+   "id": "TR-0592",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.56
+  },
+  {
+   "id": "TR-0209",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.511
+  },
+  {
+   "id": "TR-0216",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.477
+  },
+  {
+   "id": "TR-0375",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.541
+  },
+  {
+   "id": "TR-0155",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.548
+  },
+  {
+   "id": "TR-0444",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.499
+  },
+  {
+   "id": "TR-0762",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.513
+  },
+  {
+   "id": "TR-0502",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.49
+  },
+  {
+   "id": "TR-0143",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.493
+  },
+  {
+   "id": "TR-0025",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.572
+  },
+  {
+   "id": "TR-0436",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.521
+  },
+  {
+   "id": "TR-0624",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.554
+  },
+  {
+   "id": "TR-0250",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.53
+  },
+  {
+   "id": "TR-0486",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.495
+  },
+  {
+   "id": "TR-0558",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 1.455
+  }
+ ]
+}

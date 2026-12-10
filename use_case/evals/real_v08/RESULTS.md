@@ -53,6 +53,22 @@ open_prompted_lfm350       grid     0/180     0    180  6.902  REGRESSION
 | ft_lfm12_r8 | 60 | 0 | 0 | 6 | 0 |
 | ft_lfm12_r16 (the candidate) | 60 | 0 | 0 | 6 | 0 |
 
+## Hybrid routing on fresh tickets (held out from the rule)
+
+180 new synthetic tickets, different seed, none in training or the grid. Labels are the generator's claims, so read against the closed model:
+
+```
+n=180 fresh synthetic tickets (generator labels, so read against the closed ceiling)
+  closed           right 167/180 (0.928)  over-grants 8
+  open fine-tuned  right 159/180 (0.883)  over-grants 18
+  hybrid           right 168/180 (0.933)  over-grants 8
+  hybrid sent 66/180 (37%) to the closed model
+  p95 s: closed 3.343, open 1.609
+  open model failed 0/180 extractions
+```
+
+Regenerate with `python3 use_case/evals/tc8/heldout.py gen`, then `run` for each model and `score`. See the Week 8 section of `use_case/decisions.md`.
+
 ## Hybrid routing, computed offline
 
 ```
