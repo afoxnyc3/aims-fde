@@ -1,0 +1,1086 @@
+{
+ "tag": "untuned_constrained",
+ "n": 180,
+ "results": [
+  {
+   "id": "TR-0665",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.034
+  },
+  {
+   "id": "TR-0677",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0691",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0457",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0713",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0039",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0565",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0570",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0032",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0515",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0735",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0096",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0618",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0376",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0477",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0662",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0306",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0038",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0415",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0514",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0130",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0724",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0612",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0194",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0559",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0684",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0488",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0269",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0690",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0398",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0280",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0305",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0496",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0246",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0342",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0549",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0744",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0068",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0775",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0233",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0413",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0175",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0325",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0639",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0695",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0388",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0221",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0270",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0377",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0657",
+   "expected": "recommended",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0524",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0686",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0772",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0526",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0567",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0210",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0737",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0340",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0113",
+   "expected": "human_review",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0315",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0294",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0148",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0362",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0557",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0405",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0344",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0259",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0712",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0380",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0448",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0022",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0229",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0687",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0384",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0548",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0666",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0189",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0636",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0591",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0011",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0495",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0357",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0489",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0071",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0640",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0202",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0126",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0244",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0466",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0301",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0089",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0330",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0742",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0261",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0091",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0610",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0016",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0479",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0510",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0573",
+   "expected": "human_review",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0671",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0739",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0599",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0139",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0177",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0458",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0667",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0328",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0080",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0475",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0670",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0069",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0110",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0611",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0097",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0248",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0195",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0575",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0551",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0481",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0086",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0241",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0029",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0409",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0462",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0062",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0583",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0754",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0650",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0494",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0182",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0586",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0033",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0314",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0445",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0582",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0588",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0732",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0605",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0730",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0382",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0414",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0100",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0197",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0721",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0421",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0709",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0410",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0223",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0771",
+   "expected": "needs_information",
+   "status": "human_review",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0076",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0321",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0759",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0116",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0026",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0347",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0137",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0008",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0716",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0597",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0073",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0780",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0656",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0568",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0728",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0592",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0209",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0216",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0375",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0155",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0444",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0762",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0502",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0143",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0025",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0436",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0624",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0250",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0486",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  },
+  {
+   "id": "TR-0558",
+   "expected": "ignored",
+   "status": "ignored",
+   "seconds": 0.0
+  }
+ ]
+}

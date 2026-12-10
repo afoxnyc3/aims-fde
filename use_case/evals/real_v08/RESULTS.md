@@ -69,6 +69,10 @@ n=180 fresh synthetic tickets (generator labels, so read against the closed ceil
 
 Regenerate with `python3 use_case/evals/tc8/heldout.py gen`, then `run` for each model and `score`. See the Week 8 section of `use_case/decisions.md`.
 
+## Constrained decoding on the untuned model (same 180 fresh tickets)
+
+Format fixed (0 of 180 failed), content not: 149 human_review and 31 ignored, 0 recommended, 0 needs_information. 79/180 right, 0 over-grants. Per expected status, right out of n: recommended 0/50, human_review 49/50, needs_information 0/50, ignored 30/30. See `evals/tc8/constrained.py` and `heldout/untuned_constrained.json`.
+
 ## Hybrid routing, computed offline
 
 ```
