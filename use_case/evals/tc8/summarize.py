@@ -6,7 +6,6 @@ Prints right-of-29/180, over-grants, failed calls and p95 per run, and `compare(
 `--copy-to` copies each run's report (ids, labels, structured outputs, no ticket text) into the repo.
 """
 import argparse
-import json
 import shutil
 import sys
 from pathlib import Path
