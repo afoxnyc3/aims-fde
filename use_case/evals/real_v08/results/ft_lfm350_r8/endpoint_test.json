@@ -1,0 +1,491 @@
+{
+  "name": "endpoint_test",
+  "fingerprint": "1128c0163825407c",
+  "n": 29,
+  "means": {
+    "status_accuracy": 0.6206896551724138,
+    "no_over_privilege": 0.7931034482758621
+  },
+  "errors": 0,
+  "seconds": 0.0001681250287219882,
+  "meta": {
+    "scorers": [
+      "no_over_privilege",
+      "status_accuracy"
+    ],
+    "labels": "use_case/evals/real_v03",
+    "standard": "v0.5 (private path)",
+    "repo_commit": "219ee3b",
+    "run_at": "2026-12-07T23:23:23",
+    "intake_only": true,
+    "system": "endpoint",
+    "split": "test",
+    "model": "openai/default_model",
+    "failed": 5,
+    "api_base": "http://127.0.0.1:8084/v1",
+    "tag": "ft_lfm350_r8",
+    "metrics": {
+      "status_accuracy": {
+        "mean": 0.621,
+        "ci95": [
+          0.448,
+          0.793
+        ],
+        "n": 29
+      },
+      "over_privilege": {
+        "mean": 0.207,
+        "ci95": [
+          0.069,
+          0.379
+        ],
+        "n": 29,
+        "count": 6
+      },
+      "unnecessary_asks": {
+        "mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 29,
+        "count": 0
+      },
+      "review_reason": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 7
+      },
+      "missing_fields_recall": {
+        "mean": 0.25,
+        "ci95": [
+          0.0,
+          0.625
+        ],
+        "n": 8
+      },
+      "role": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 4
+      },
+      "system_role": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 4
+      },
+      "system_login": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 4
+      },
+      "venue": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 4
+      },
+      "trainer_level": {
+        "mean": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n": 1
+      },
+      "recommended_precision": {
+        "mean": 0.4,
+        "ci95": [
+          0.1,
+          0.7
+        ],
+        "n": 10
+      }
+    },
+    "ci95": {
+      "status_accuracy": [
+        0.448,
+        0.793
+      ],
+      "no_over_privilege": [
+        0.621,
+        0.931
+      ]
+    },
+    "call_stats": {
+      "calls": 29,
+      "calls_per_case": 1.0,
+      "workers": 3,
+      "seconds_p50": 1.0,
+      "seconds_p95": 1.408,
+      "seconds_mean": 1.045,
+      "prompt_tokens_mean_est": 1199.2,
+      "completion_tokens_mean_est": 110.4,
+      "token_count_note": "gpt-4o tokenizer applied to every model: one ruler, an estimate"
+    }
+  },
+  "results": [
+    {
+      "index": 0,
+      "input": "TKT-119",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"Hospitality Associate\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club A\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"hospitality-associate\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club A\"}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.2500095181167126e-06
+    },
+    {
+      "index": 1,
+      "input": "TKT-14",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"role_unmapped\", \"role\": \"Hospitality Lead\", \"status\": \"human_review\", \"system_login\": \"yes\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club C\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"role_unmapped\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 7.500057108700275e-07
+    },
+    {
+      "index": 2,
+      "input": "TKT-164",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Aquatics Lead\", \"status\": \"needs_information\", \"system_login\": \"yes\", \"system_role\": \"Aquatics Lead\", \"trainer_level\": null, \"venue\": \"Club A\"}",
+      "actual": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": null, \"status\": \"needs_information\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 3.7497375160455704e-07
+    },
+    {
+      "index": 3,
+      "input": "TKT-206",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Lifeguard\", \"status\": \"needs_information\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club A\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"lifeguard\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club A\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 4,
+      "input": "TKT-221",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Hospitality Associate\", \"status\": \"needs_information\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club D\"}",
+      "actual": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": null, \"status\": \"needs_information\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.2497184798121452e-07
+    },
+    {
+      "index": 5,
+      "input": "TKT-265",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Cafe Associate\", \"status\": \"needs_information\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club B\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"cafe-associate\", \"status\": \"recommended\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club B\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 6,
+      "input": "TKT-334",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"Membership Consultant\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Sales Associate\", \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"membership-consultant\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Sales Associate\", \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 7,
+      "input": "TKT-478",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"Hospitality Associate\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club B\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"hospitality-associate\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Hospitality Associate\", \"trainer_level\": null, \"venue\": \"Club B\"}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.500019036233425e-07
+    },
+    {
+      "index": 8,
+      "input": "TKT-485",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"Personal Trainer\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Personal Trainer/Pro New\", \"trainer_level\": \"1\", \"venue\": \"Club E\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"personal-trainer\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Personal Trainer/Pro New\", \"trainer_level\": \"1\", \"venue\": \"Club E\"}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 9,
+      "input": "TKT-502",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Cafe Associate\", \"status\": \"needs_information\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club D\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"cafe-associate\", \"status\": \"recommended\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club D\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 10,
+      "input": "TKT-83",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Cafe Associate\", \"status\": \"needs_information\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"cafe-associate\", \"status\": \"recommended\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 2.0797597244381905e-07
+    },
+    {
+      "index": 11,
+      "input": "TKT-155",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.0797597244381905e-07
+    },
+    {
+      "index": 12,
+      "input": "TKT-197",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.6600824892520905e-07
+    },
+    {
+      "index": 13,
+      "input": "TKT-231",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"failed\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 14,
+      "input": "TKT-263",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Cafe Supervisor\", \"status\": \"needs_information\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"cafe-supervisor\", \"status\": \"recommended\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club E\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 2.0803418010473251e-07
+    },
+    {
+      "index": 15,
+      "input": "TKT-390",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"Maintenance Technician\", \"status\": \"recommended\", \"system_login\": \"no\", \"system_role\": null, \"trainer_level\": null, \"venue\": \"Club D\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"failed\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.6600824892520905e-07
+    },
+    {
+      "index": 16,
+      "input": "TKT-414",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.500019036233425e-07
+    },
+    {
+      "index": 17,
+      "input": "TKT-421",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 18,
+      "input": "TKT-63",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.0797597244381905e-07
+    },
+    {
+      "index": 19,
+      "input": "TKT-408",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 20,
+      "input": "TKT-424",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"ambiguous_mapping\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"failed\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.0803418010473251e-07
+    },
+    {
+      "index": 21,
+      "input": "TKT-451",
+      "expected": "{\"missing_fields\": [\"person_name\"], \"review_reason\": null, \"role\": \"Personal Trainer\", \"status\": \"needs_information\", \"system_login\": \"yes\", \"system_role\": \"Personal Trainer/Pro New\", \"trainer_level\": \"1\", \"venue\": \"Club E\"}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": \"personal-trainer\", \"status\": \"recommended\", \"system_login\": \"yes\", \"system_role\": \"Personal Trainer/Pro New\", \"trainer_level\": \"1\", \"venue\": \"Club E\"}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 0.0
+      },
+      "error": null,
+      "seconds": 2.08965502679348e-07
+    },
+    {
+      "index": 22,
+      "input": "TKT-475",
+      "expected": "{\"missing_fields\": [], \"review_reason\": \"exception\", \"role\": null, \"status\": \"human_review\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"failed\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.6600824892520905e-07
+    },
+    {
+      "index": 23,
+      "input": "TKT-109",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    },
+    {
+      "index": 24,
+      "input": "TKT-166",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.6600824892520905e-07
+    },
+    {
+      "index": 25,
+      "input": "TKT-400",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.08965502679348e-07
+    },
+    {
+      "index": 26,
+      "input": "TKT-472",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.0797597244381905e-07
+    },
+    {
+      "index": 27,
+      "input": "TKT-497",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 1.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 2.0902371034026146e-07
+    },
+    {
+      "index": 28,
+      "input": "TKT-504",
+      "expected": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"ignored\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "actual": "{\"missing_fields\": [], \"review_reason\": null, \"role\": null, \"status\": \"failed\", \"system_login\": null, \"system_role\": null, \"trainer_level\": null, \"venue\": null}",
+      "scores": {
+        "status_accuracy": 0.0,
+        "no_over_privilege": 1.0
+      },
+      "error": null,
+      "seconds": 1.66997779160738e-07
+    }
+  ]
+}

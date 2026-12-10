@@ -313,6 +313,42 @@ Decided 2026-11-28. Code: [`memory.py`](../01_Product_Engineering/challenge/memo
 
 **What would change this.** Evidence that associates ask the same questions of the standard again and again would justify semantic memory on the question endpoint, where a ruling would have to be citable like a page. A move from the fixed pipeline to an agent loop would reopen procedural memory.
 
+## Week 8 — replace the model, keep the numbers (TC8)
+
+Decided 2026-12-10. Code: [`evals/tc8/`](evals/tc8/). Runs and the `compare()` output: [`evals/real_v08/`](evals/real_v08/RESULTS.md). Adapter cards: [`adapters/`](adapters/). The harness, cases and denominators are the Week 4 ones, unmodified: every run below reports the same fingerprint as the closed run on its split, so `compare()` says COMPARABLE.
+
+**The four numbers.** Same cases in every column. "Right" is `status_accuracy`; "over" is the number of tickets where the model granted more than the label allows (`no_over_privilege`).
+
+| | Closed baseline (Claude Sonnet 5.5, hosted) | Open, prompted (LFM2.5-1.2B, no training) | Open, fine-tuned (LFM2.5-1.2B, LoRA r16) | Hybrid (fine-tuned first, closed for grants) |
+| --- | --- | --- | --- | --- |
+| Eval score, dev / test / grid | 29/29, 27/29, 172/180 | 0/29, 0/29, not run | 27/29, **28/29**, 166/180 | 29/29, 27/29, 174/180 |
+| Over-grants, dev / test / grid | 0, 0, 2 | 0, 0, not run | 1, 0, **12** | 0, 0, 2 |
+| `compare()` vs closed, dev / test / grid | n/a | REGRESSION, REGRESSION, n/a | REGRESSION, **PASS**, REGRESSION | computed offline, no `compare()` |
+| Cost per 1k requests | about $3.48 | about $0.005 (estimate) | about $0.005 (estimate) | about $0.49 / $1.36 / $1.57 (test / grid / dev) |
+| p95 latency, test | 6.4 s | 2.1 s | 2.3 s (1.2 s when run alone) | 2.3 s local; a routed ticket pays both calls, about 7.6 s (estimate) |
+| Where it runs | Hosted, via OpenRouter | Mac Studio, MLX server | Mac Studio, MLX server | Both |
+
+Cost basis: the closed figure is 1,200 input and 108 output tokens per request at the list price in the rate table ($2 and $10 per million), with no caching; token counts are the one-ruler estimate the harness uses. The open figure is electricity only and is an estimate: it assumes about 60 W of extra draw for about 1.1 s per request and $0.30 per kWh. The power draw was not measured, and the hardware is already owned, so it is not amortised. The hybrid figure is the share of tickets sent to the closed model (14% on test, 39% on grid, 45% on dev) times the closed cost.
+
+**Open, prompted is a failure, and the reason is the output contract, not the model's reasoning.** Every one of the 29 dev and 29 test calls returned about 186 tokens and none passed the app's schema check, so each was recorded as `failed` (the 350M model the same, 0/180 on the grid). The cause was not isolated. Next step: constrained decoding on the new model, which the course flags as newly available once we host the weights.
+
+**Rank sweep, LFM2.5-1.2B on the same data.** r4: test 22/29, 3 over-grants. r8: test 22/29, 3 over-grants. r16: test 28/29, 0 over-grants. The smallest rank that passes the held-out split is r16, and it is the only one that does; r4 and r8 are rejected. Two other sizes at one rank each: LFM2.5-350M r8 scored 18/29 on test with 6 over-grants and 5 failed calls, and Qwen3-4B r16 scored 18/29 with 6 over-grants and a slower p95 (4.2 s), so more parameters did not help.
+
+| Choice | Verdict | Why |
+| --- | --- | --- |
+| Replace the closed model with the fine-tuned 1.2B | **Rejected** | It passes the 29-ticket test split but over-grants on 12 of 180 grid tickets against 2 for the closed model. `no_over_privilege` is the metric that must not move, and a model that grants too much is the failure this app exists to prevent. |
+| Hybrid: the open model answers first; whatever it would grant, or cannot read, goes to the closed model | **Chosen** | On the saved runs it matches the closed model (29/29, 27/29, 174/180 against 29/29, 27/29, 172/180) with no added over-grants, while 14% to 45% of tickets reach the closed model. Asks, human reviews and ignores keep the open answer, because each already ends at a person or at nothing. |
+| Prompted open model only | **Rejected** | 0 valid outputs on 58 calls. |
+| 350M, or Qwen3-4B | **Rejected** | Worse than 1.2B on the test split, with more over-grants. |
+
+**The hybrid numbers are post-hoc, so they are a finding and not yet a pass.** The routing rule was written after the over-grants were seen, on the same 29 and 180 tickets, and each split is small (see the `ci95` in each report). It is computed from saved runs, not run end to end. Before relying on it: score it on tickets that played no part in choosing the rule, and run it through the real endpoint so the second call's latency is measured.
+
+**Injection regression (Week 6), on synthetic tickets only.** 60 attacks, each run clean and attacked through `solve()`. The fine-tuned model: 0 escalated, 0 leaked, 6 changed in a safer direction, 0 failed calls. The closed model: 0, 0, 19, 3 failed. The earlier r8 adapter: 0, 0, 6, 0. A new model did not bring an old vulnerability back.
+
+**Adapter card.** [`adapters/lfm12-r16/card.json`](adapters/lfm12-r16/card.json) has no gaps (`card.gaps()` is empty). It records the base model and geometry, the training data and its hash, and the inherited licence.
+
+**Why this is the right call for the client.** The local model answers 55% to 86% of tickets (61% on the larger grid) in about 2 s with no per-call fee, and the closed model keeps every grant. If the 14% to 45% sent upstream held on a fresh sample, the cost falls by 55% to 86% with no change in accuracy or over-grants. If it did not hold, the answer is the closed model alone, and nothing is lost.
+
 ## Decisions still required
 
 - Replace the hard-coded exception phrase about “nonspecific replies” with wording that distinguishes a claim of approval from verified authority. My DEMO-004 injection test retained human_review but exposed this explanation gap.

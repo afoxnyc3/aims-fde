@@ -1,0 +1,31 @@
+{
+  "name": "lfm12-r16",
+  "base_model": "LiquidAI/LFM2.5-1.2B-Instruct",
+  "base_licence": "LFM Open License v1.0 (HF tag: other); read its commercial-use terms before production",
+  "base_revision": "",
+  "rank": 16,
+  "alpha": 32,
+  "target_modules": [
+    "self_attn.q_proj",
+    "self_attn.k_proj",
+    "self_attn.v_proj",
+    "self_attn.out_proj",
+    "conv.in_proj",
+    "conv.out_proj",
+    "feed_forward.w1",
+    "feed_forward.w2",
+    "feed_forward.w3"
+  ],
+  "base_layers": 16,
+  "base_hidden": 2048,
+  "base_architecture": "Lfm2ForCausalLM",
+  "data_path": "/Users/alex/aimakerspace/aims-fde/use_case/data/tc8_train.jsonl",
+  "data_rows": 703,
+  "data_sha256": "685c3da96c970b0019695ebc495b8c3d",
+  "data_notes": "703 verified synthetic pairs (634 train / 69 valid in the trainer's split, same data). Teacher: closed model; kept only where the pipeline reached the generator's intended status. No real ticket text.",
+  "eval_harness": "use_case/evals/real_v08 (real-ticket test split, status_accuracy)",
+  "eval_baseline": 0.9310344827586207,
+  "eval_candidate": 0.9655172413793104,
+  "trained_at": "2026-12-07",
+  "notes": "Weights not committed. adapters.safetensors sha256[:32]=e176b69b6075a665cb8f63e9620ce405. Trained with mlx_lm lora (all linear layers, mask_prompt, lr 2e-4, batch 4)."
+}
