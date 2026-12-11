@@ -75,3 +75,4 @@ Each line is `criterion` → `test class . test name` in `use_case/evals/test_me
 - No model calls in the checker.
 - Rulings and episodes are hash-chained; an edited, deleted or unchained row is reported by `verify()`; a full-file rewrite is caught only against a head kept elsewhere → `ChainTests` (test_memory.py in challenge), `BeforeAfterTests.test_the_log_and_rulings_the_pipeline_wrote_verify_and_an_edit_is_found`
 - A wrong approver ruling inside the group fails the Week 4 scorer; one from another group is ignored; DEMO-004 names its approver → `ApproverScoredTests`
+- Only a listed ruler (default Head of IT) may rule on an approver; anyone else is refused and nothing is written; the row records who ruled and when → `RulerTests`

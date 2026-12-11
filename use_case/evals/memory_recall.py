@@ -81,7 +81,7 @@ def measure(size: int) -> dict:
     entries = [(subject, text) for subject, text, _, _ in TARGETS] + fillers(size - len(TARGETS))
     random.Random(size).shuffle(entries)
     for subject, text in entries:
-        store.rule(SCOPE, subject, text, "synthetic")
+        store.rule(SCOPE, subject, text, "synthetic", ruled_by="Head of IT")
     stored = store.db.execute("SELECT count(*) FROM rulings WHERE superseded_at IS NULL").fetchone()[0]
     if stored != size:
         raise ValueError(f"asked for {size} entries, stored {stored}")

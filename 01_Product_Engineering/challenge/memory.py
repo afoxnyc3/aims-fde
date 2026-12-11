@@ -148,6 +148,18 @@ _ANSWERS = (f"r.id = (SELECT max(x.id) FROM rulings x WHERE x.scope = r.scope AN
 
 LOG = logging.getLogger("memory")
 
+RULERS_ENV = "MEMORY_RULERS"
+DEFAULT_RULERS = "Head of IT"
+
+
+class NotAuthorised(ValueError):
+    """An approver ruling from someone who may not rule. Nothing is written."""
+
+
+def rulers() -> frozenset[str]:
+    """Who may rule on who approves. One role today: the Head of IT rules, stakeholders are consulted."""
+    return frozenset(r.strip() for r in (os.getenv(RULERS_ENV) or DEFAULT_RULERS).split(",") if r.strip())
+
 GENESIS = "0" * 64
 # Only fields that never change are hashed: superseded_at is set later by design, so it is not.
 _RULING_FIXED = "id, scope, subject, content, source, created, valid_from, valid_to"
@@ -225,7 +237,7 @@ class OnboardingMemory:
 
     # -- rulings (semantic) ---------------------------------------------------
 
-    def rule(self, scope: str, subject: str, content: str, source: str, *,
+    def rule(self, scope: str, subject: str, content: str, source: str, *, ruled_by: str | None = None,
              valid_from: float | None = None, valid_to: float | None = None, at: float | None = None) -> int:
         """Record a ruling, superseding in the same transaction what it replaces.
 
@@ -237,6 +249,13 @@ class OnboardingMemory:
         if valid_from is not None and valid_to is not None and valid_to <= valid_from:
             raise ValueError("valid_to must be after valid_from")
         now = time.time() if at is None else at
+        if subject.startswith("approver."):
+            # Who approves an exception is the access decision: only a listed ruler may change it, and the
+            # row says who ruled and when. The ruler is stated by the caller; it is recorded, not proven,
+            # until sign-in exists (Week 9).
+            if ruled_by not in rulers():
+                raise NotAuthorised(f"{ruled_by!r} may not rule on {subject}")
+            source = f"ruled by {ruled_by}, {time.strftime('%Y-%m-%d', time.gmtime(now))}; {source}"
         with self.lock, self.db:  # one transaction: there is never a moment with two live entries, or none
             interim = valid_from is not None or valid_to is not None
             self.db.execute("UPDATE rulings SET superseded_at = ? WHERE scope = ? AND subject = ? "

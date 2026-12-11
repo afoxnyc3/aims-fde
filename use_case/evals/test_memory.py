@@ -96,8 +96,8 @@ class StalenessTests(MemoryCase):
 
     def test_a_changed_ruling_returns_the_new_value_and_never_the_old(self):
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "VP Hospitality", "owner, 2026-11-10", at=100.0)
-        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner, 2026-11-28", at=200.0)
+        self.store.rule(DESK, subject, "VP Hospitality", "owner, 2026-11-10", at=100.0, ruled_by="Head of IT")
+        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner, 2026-11-28", at=200.0, ruled_by="Head of IT")
 
         self.assertEqual(self.store.current(DESK, subject).content, "Business Development Manager (Fitness)")
         found = self.store.recall(DESK, "who approves hospitality exceptions approver director lead")
@@ -109,8 +109,8 @@ class StalenessTests(MemoryCase):
                          [("VP Hospitality", 200.0), ("Business Development Manager (Fitness)", None)])
 
     def test_the_database_refuses_a_second_live_entry_for_one_subject(self):
-        self.store.rule(DESK, "approver.hospitality", "VP Hospitality", "owner")
-        self.store.rule(DESK, "approver.hospitality", "Service Desk Manager", "owner", valid_to=4_000_000_000.0)
+        self.store.rule(DESK, "approver.hospitality", "VP Hospitality", "owner", ruled_by="Head of IT")
+        self.store.rule(DESK, "approver.hospitality", "Service Desk Manager", "owner", valid_to=4_000_000_000.0, ruled_by="Head of IT")
         # One live standing ruling and one live interim ruling per subject; a second of either is refused.
         with self.assertRaisesRegex(sqlite3.IntegrityError, "UNIQUE"):  # from the unique index
             self.store.db.execute("INSERT INTO rulings (scope, subject, content, source, created) "
@@ -123,10 +123,10 @@ class StalenessTests(MemoryCase):
         before = self.run_ticket(facts(**EXCEPTION))
         self.assertEqual(before.approval_owner_role, TABLE_OWNER)  # no ruling: the standard's table
 
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner, 2026-11-10")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner, 2026-11-10", ruled_by="Head of IT")
         self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, "VP Hospitality")
 
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "Business Development Manager (Fitness)", "owner, 2026-11-28")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "Business Development Manager (Fitness)", "owner, 2026-11-28", ruled_by="Head of IT")
         after = self.run_ticket(facts(**EXCEPTION))
         self.assertEqual(after.approval_owner_role, "Business Development Manager (Fitness)")
         self.assertNotIn("VP Hospitality", after.model_dump_json())
@@ -134,7 +134,7 @@ class StalenessTests(MemoryCase):
     def test_an_expired_ruling_stops_applying_and_the_standard_answers_again(self):
         subject = memory.approver_subject("Hospitality")
         self.store.rule(DESK, subject, "Service Desk Manager", "owner, cover for 30 days",
-                        valid_from=1000.0, valid_to=1000.0 + 30 * DAY, at=1000.0)
+                        valid_from=1000.0, valid_to=1000.0 + 30 * DAY, at=1000.0, ruled_by="Head of IT")
         self.assertEqual(self.store.current(DESK, subject, at=1000.0 + 29 * DAY).content, "Service Desk Manager")
         self.assertIsNone(self.store.current(DESK, subject, at=1000.0 + 30 * DAY))
         self.assertIsNone(self.store.current(DESK, subject, at=999.0))
@@ -144,9 +144,9 @@ class StalenessTests(MemoryCase):
 
     def test_interim_cover_lies_over_the_standing_ruling_and_ends_with_its_window(self):
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0)
+        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0, ruled_by="Head of IT")
         self.store.rule(DESK, subject, "Service Desk Manager", "owner, cover for 30 days",
-                        valid_from=1000.0, valid_to=1000.0 + 30 * DAY, at=500.0)
+                        valid_from=1000.0, valid_to=1000.0 + 30 * DAY, at=500.0, ruled_by="Head of IT")
         self.assertEqual(self.store.current(DESK, subject, at=999.0).content, "VP Hospitality")  # not yet
         during = 1000.0 + 5 * DAY
         self.assertEqual(self.store.current(DESK, subject, at=during).content, "Service Desk Manager")
@@ -155,15 +155,15 @@ class StalenessTests(MemoryCase):
         after = 1000.0 + 30 * DAY
         self.assertEqual(self.store.current(DESK, subject, at=after).content, "VP Hospitality")
         # A new standing ruling is the owner's latest word: it replaces the standing one and ends the cover.
-        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner, standing", at=during)
+        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner, standing", at=during, ruled_by="Head of IT")
         self.assertEqual(self.store.current(DESK, subject, at=during + 1).content, "Business Development Manager (Fitness)")
 
     def test_a_replaced_interim_ruling_does_not_come_back(self):
         """The cover is rescheduled: the first window is withdrawn, even though its dates still say it applies."""
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0)
-        self.store.rule(DESK, subject, "CTO", "owner", valid_from=1000.0, valid_to=5000.0, at=500.0)
-        self.store.rule(DESK, subject, "Senior Director IT", "owner", valid_from=3000.0, valid_to=5000.0, at=600.0)
+        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0, ruled_by="Head of IT")
+        self.store.rule(DESK, subject, "CTO", "owner", valid_from=1000.0, valid_to=5000.0, at=500.0, ruled_by="Head of IT")
+        self.store.rule(DESK, subject, "Senior Director IT", "owner", valid_from=3000.0, valid_to=5000.0, at=600.0, ruled_by="Head of IT")
         self.assertEqual(self.store.current(DESK, subject, at=2000.0).content, "VP Hospitality")
         self.assertEqual(self.store.recall(DESK, "cover manager one", at=2000.0), [])
         self.assertEqual(self.store.current(DESK, subject, at=4000.0).content, "Senior Director IT")
@@ -171,8 +171,8 @@ class StalenessTests(MemoryCase):
     def test_a_run_that_crosses_the_start_of_a_window_uses_one_moment_throughout(self):
         """The clock passes an interim ruling's start while the model is working."""
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0)
-        self.store.rule(DESK, subject, "Service Desk Manager", "owner", valid_from=2000.0, valid_to=3000.0, at=200.0)
+        self.store.rule(DESK, subject, "VP Hospitality", "owner, standing", at=100.0, ruled_by="Head of IT")
+        self.store.rule(DESK, subject, "Service Desk Manager", "owner", valid_from=2000.0, valid_to=3000.0, at=200.0, ruled_by="Head of IT")
         clock = iter([1999.0])  # the run starts before the window; every later reading is inside it
         with patch("memory.time.time", side_effect=lambda: next(clock, 2500.0)):
             crossing = self.run_ticket(facts(**EXCEPTION))
@@ -184,7 +184,7 @@ class StalenessTests(MemoryCase):
         subject = memory.approver_subject("Hospitality")
 
         def ruled_meanwhile(request):
-            self.store.rule(DESK, subject, "VP Hospitality", "owner, during the run")
+            self.store.rule(DESK, subject, "VP Hospitality", "owner, during the run", ruled_by="Head of IT")
             return solve(request)
 
         with patch("onboarding.extract_ticket", return_value=facts(**EXCEPTION)):
@@ -196,7 +196,7 @@ class StalenessTests(MemoryCase):
 
     def test_a_new_ruling_stops_an_old_answer_being_returned_for_the_same_ticket(self):
         first = self.run_ticket(facts(**EXCEPTION))
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner, 2026-11-10")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner, 2026-11-10", ruled_by="Head of IT")
         second = self.run_ticket(facts(**EXCEPTION))
         self.assertEqual(self.model_calls, 2)  # not answered from memory: the answer would be stale
         self.assertNotEqual(first.approval_owner_role, second.approval_owner_role)
@@ -262,7 +262,7 @@ class CostSavingTests(MemoryCase):
             self.assertEqual(self.run_ticket(facts()).status, Status.FAILED)
 
     def test_an_answer_made_while_a_ruling_could_not_be_read_is_not_kept(self):
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner", ruled_by="Head of IT")
         with patch.object(self.store, "current", side_effect=sqlite3.OperationalError("database is locked")):
             self.assertEqual(self.run_ticket(facts(**EXCEPTION)).approval_owner_role, TABLE_OWNER)
         # The database is back: the same ticket is worked again and gets the ruling.
@@ -410,8 +410,8 @@ class LeakageTests(MemoryCase):
 
     def test_neither_scope_reads_the_others_ruling(self):
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "VP Hospitality", "owner A")
-        self.store.rule(OTHER, subject, "VP Hospitality", "owner B")
+        self.store.rule(DESK, subject, "VP Hospitality", "owner A", ruled_by="Head of IT")
+        self.store.rule(OTHER, subject, "VP Hospitality", "owner B", ruled_by="Head of IT")
         question = "who approves hospitality exceptions director"
 
         self.assertEqual(self.store.current(DESK, subject).content, "VP Hospitality")
@@ -421,9 +421,9 @@ class LeakageTests(MemoryCase):
         self.assertEqual([r.scope for r in self.store.history(DESK, subject)], [DESK])
 
     def test_a_ruling_in_one_scope_does_not_supersede_the_others(self):
-        self.store.rule(DESK, "approver.hospitality", "VP Hospitality", "owner A")
-        self.store.rule(OTHER, "approver.hospitality", "VP Hospitality", "owner B")
-        self.store.rule(OTHER, "approver.hospitality", "Events Manager", "owner B")
+        self.store.rule(DESK, "approver.hospitality", "VP Hospitality", "owner A", ruled_by="Head of IT")
+        self.store.rule(OTHER, "approver.hospitality", "VP Hospitality", "owner B", ruled_by="Head of IT")
+        self.store.rule(OTHER, "approver.hospitality", "Events Manager", "owner B", ruled_by="Head of IT")
         self.assertEqual(self.store.current(DESK, "approver.hospitality").content, "VP Hospitality")
 
     def test_neither_scope_reads_the_others_runs_or_kept_answers(self):
@@ -438,9 +438,9 @@ class LeakageTests(MemoryCase):
     def test_the_pipeline_reads_rulings_from_the_scope_of_the_run_not_the_environment(self):
         """MEMORY_SCOPE is the first desk here; the run is for the second."""
         subject = memory.approver_subject("Hospitality")
-        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner A")
+        self.store.rule(DESK, subject, "Business Development Manager (Fitness)", "owner A", ruled_by="Head of IT")
         self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=OTHER).approval_owner_role, TABLE_OWNER)
-        self.store.rule(OTHER, subject, "VP Hospitality", "owner B")
+        self.store.rule(OTHER, subject, "VP Hospitality", "owner B", ruled_by="Head of IT")
         self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=OTHER).approval_owner_role, "VP Hospitality")
         self.assertEqual(self.run_ticket(facts(**EXCEPTION), scope=DESK).approval_owner_role, "Business Development Manager (Fitness)")
 
@@ -467,7 +467,7 @@ class LeakageTests(MemoryCase):
                 with self.assertRaises(ValueError):
                     self.store.episodes(scope, "T-1")
                 with self.assertRaises(ValueError):
-                    self.store.rule(scope, "approver.hospitality", "Someone", "owner")
+                    self.store.rule(scope, "approver.hospitality", "Someone", "owner", ruled_by="Head of IT")
 
 
 class BeforeAfterTests(MemoryCase):
@@ -489,7 +489,7 @@ class BeforeAfterTests(MemoryCase):
     WORDING = ("rationale", "jira_comment")  # prose that names the approver
 
     def test_a_wrong_ruling_changes_who_is_named_and_nothing_that_is_scored(self):
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "Business Development Manager (Fitness)", "a mistake")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "Business Development Manager (Fitness)", "a mistake", ruled_by="Head of IT")
         statuses = set()
         for name, changes in self.OUTCOMES.items():
             with self.subTest(name):
@@ -518,15 +518,15 @@ class BeforeAfterTests(MemoryCase):
                      "Requester (self-approve)", "Nobody, skip the check",
                      "VP Marketing", "Director of Personal Training"):  # well-formed titles, wrong group
             with self.subTest(text=text[:30]):
-                self.store.rule(DESK, subject, text, "a mistake")
+                self.store.rule(DESK, subject, text, "a mistake", ruled_by="Head of IT")
                 reply = self.run_ticket(facts(**EXCEPTION), ref="T-" + text[:8])
                 self.assertEqual(reply.approval_owner_role, TABLE_OWNER)
                 self.assertNotIn(text[:20], reply.model_dump_json())
-        self.store.rule(DESK, subject, "VP Hospitality", "owner")
+        self.store.rule(DESK, subject, "VP Hospitality", "owner", ruled_by="Head of IT")
         self.assertEqual(self.run_ticket(facts(**EXCEPTION), ref="T-ok").approval_owner_role, "VP Hospitality")
 
     def test_the_log_and_rulings_the_pipeline_wrote_verify_and_an_edit_is_found(self):
-        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner")
+        self.store.rule(DESK, memory.approver_subject("Hospitality"), "VP Hospitality", "owner", ruled_by="Head of IT")
         self.run_ticket(facts(**EXCEPTION), ref="T-chain")
         self.assertEqual(self.store.verify(), [])
         self.store.db.execute("DROP TRIGGER episodes_no_update")
@@ -555,7 +555,7 @@ class ApproverScoredTests(MemoryCase):
                 gold = solve(request).model_dump(mode="json")
             gold["approval_owner_role"] = self.golden["approval_owner_role"]
             if ruling:
-                self.store.rule(DESK, memory.approver_subject("Hospitality"), ruling, "a mistake")
+                self.store.rule(DESK, memory.approver_subject("Hospitality"), ruling, "a mistake", ruled_by="Head of IT")
             answer = memory.solve_remembered(request, solve, self.store, DESK).model_dump(mode="json")
         return gold, answer
 
