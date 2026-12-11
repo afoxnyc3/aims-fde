@@ -86,6 +86,21 @@ BUSINESS_UNIT_OWNERS = {
 }
 
 
+def known_approvers(group: str | None) -> frozenset[str]:
+    """The roles a memory ruling may name as approver for this role group.
+
+    The group's own owners from the table above, and the Service Desk Manager, who holds and routes.
+    A well-formed title that belongs to a different group's owner (VP Marketing for Hospitality) is
+    not on the list: the code cannot tell an owner from a plausible wrong one, so the table does.
+    A new owner is a change to the table, which is reviewed, not a ruling.
+    """
+    owner = BUSINESS_UNIT_OWNERS.get(group)
+    roles = {SERVICE_DESK_MANAGER}
+    if owner != CLUB_GENERAL_MANAGER and owner is not None:
+        roles.update(owner if isinstance(owner, tuple) else (owner,))
+    return frozenset(roles)
+
+
 def configured() -> bool:
     return bool(os.getenv(ENV) or os.getenv(DIR_ENV))
 
@@ -311,7 +326,7 @@ def _approver(role, desk: bool, names: list[str], std: dict | None) -> str:
         return SERVICE_DESK_MANAGER
     group = (role or {}).get("group")
     # An owner's ruling made since this table was written wins (TC7 memory; exact subject, never search).
-    owner = memory.remembered_approver(group) or BUSINESS_UNIT_OWNERS.get(group, SERVICE_DESK_MANAGER)
+    owner = memory.remembered_approver(group, known_approvers(group)) or BUSINESS_UNIT_OWNERS.get(group, SERVICE_DESK_MANAGER)
     if owner == CLUB_GENERAL_MANAGER:
         if std and len(names) == 1 and names[0] in std["venues"]:
             return f"General Manager ({std['venues'][names[0]]['name']})"

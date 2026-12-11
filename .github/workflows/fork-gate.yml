@@ -59,10 +59,18 @@ jobs:
       # runs, checked against the advisory databases. pillow is excluded by name, not silenced
       # wholesale: gradio 6.26 requires pillow<13 and every listed fix is 13.0.0. Remove the
       # exclusion when gradio lifts that cap.
+      #
+      # orjson 3.12.0 (a gradio dependency) has four advisories published 2026-12-08..10 and no fixed
+      # release yet: PYSEC-2026-4403 (loads key collision), -4404 and -4406 (dumps heap overflow),
+      # -4405 (loads use-after-free). Accepted for now, by the project owner on 2026-12-11, because
+      # nothing is deployed from this fork. Remove these ignores when orjson ships a fix, and before
+      # any deployment; see decisions.md, "Dependency advisories accepted".
       - name: Dependency audit (challenge lock)
         if: ${{ !cancelled() }}
         working-directory: 01_Product_Engineering/challenge
         run: |
           uv lock --check
           uv export --frozen --no-dev --no-emit-project --no-emit-package pillow -o "$RUNNER_TEMP/requirements.txt" -q
-          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes --progress-spinner off
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes --progress-spinner off \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406

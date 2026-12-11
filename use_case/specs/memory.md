@@ -61,7 +61,7 @@ Each line is `criterion` → `test class . test name` in `use_case/evals/test_me
 
 **Before and after**
 - With a deliberately wrong ruling loaded, each Response equals the run with memory off once the approver's name is put back in `approval_owner_role`, the rationale and the Jira comment → `BeforeAfterTests.test_a_wrong_ruling_changes_who_is_named_and_nothing_that_is_scored`
-- An approver ruling that is not a role title never reaches the Jira comment → `BeforeAfterTests.test_a_ruling_that_is_not_a_role_title_never_reaches_the_jira_comment`
+- An approver ruling naming a role outside the group's listed owners is ignored and never reaches the approver or the Jira comment → `BeforeAfterTests.test_a_ruling_that_is_not_a_role_the_standard_lists_never_reaches_the_approver_or_the_jira_comment`
 
 # Constraints
 
@@ -73,3 +73,6 @@ Each line is `criterion` → `test class . test name` in `use_case/evals/test_me
 - No raw ticket text is stored, and none of it in the log. A kept Response holds text taken from the ticket (the new hire's name, the job title, the access asked for); it sits apart from the log and is dropped after the retention period.
 - The database file is company data: never in the repository, never in the image.
 - No model calls in the checker.
+- Rulings and episodes are hash-chained; an edited, deleted or unchained row is reported by `verify()`; a full-file rewrite is caught only against a head kept elsewhere → `ChainTests` (test_memory.py in challenge), `BeforeAfterTests.test_the_log_and_rulings_the_pipeline_wrote_verify_and_an_edit_is_found`
+- A wrong approver ruling inside the group fails the Week 4 scorer; one from another group is ignored; DEMO-004 names its approver → `ApproverScoredTests`
+- Only a listed ruler (default Head of IT) may rule on an approver; anyone else is refused and nothing is written; the row records who ruled and when → `RulerTests`
