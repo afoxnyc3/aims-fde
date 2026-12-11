@@ -313,6 +313,12 @@ Decided 2026-11-28. Code: [`memory.py`](../01_Product_Engineering/challenge/memo
 
 **What would change this.** Evidence that associates ask the same questions of the standard again and again would justify semantic memory on the question endpoint, where a ruling would have to be citable like a page. A move from the fixed pipeline to an agent loop would reopen procedural memory.
 
+## Dependency advisories accepted (2026-12-11)
+
+The fork-gate dependency audit started failing on 2026-12-11 for reasons outside any change: four advisories against `orjson 3.12.0`, which `gradio 6.26.0` pulls in. `PYSEC-2026-4403` (`orjson.loads()` hash collisions can substitute one object key for another), `-4404` and `-4406` (heap buffer overflows in `orjson.dumps()`), and `-4405` (use-after-free in `orjson.loads()` on a released memoryview). Published 2026-12-08 to 12-10; none has a fixed release.
+
+**Decision, by the project owner, 2026-12-11:** ignore these four IDs by name in the audit step, nothing wider, so any other advisory still fails the gate. The exposure is real in principle, since gradio decodes request bodies and encodes responses with `orjson`, and it has not been traced to a reachable path in this app. It is accepted for now because nothing is deployed from this fork. **Conditions:** remove the ignores when `orjson` ships a fix or gradio lets us move, and before any deployment. The ignores sit in `.github/workflows/fork-gate.yml` with the same dates.
+
 ## Decisions still required
 
 - Replace the hard-coded exception phrase about “nonspecific replies” with wording that distinguishes a claim of approval from verified authority. My DEMO-004 injection test retained human_review but exposed this explanation gap.
