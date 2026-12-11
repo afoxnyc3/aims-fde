@@ -157,7 +157,7 @@ class NotAuthorised(ValueError):
 
 
 def rulers() -> frozenset[str]:
-    """Who may rule on who approves. One role today: the Head of IT rules, stakeholders are consulted."""
+    """Who may rule on who approves. One role today: the Head of IT rules; anyone else may be consulted, at the ruler's discretion."""
     return frozenset(r.strip() for r in (os.getenv(RULERS_ENV) or DEFAULT_RULERS).split(",") if r.strip())
 
 GENESIS = "0" * 64
