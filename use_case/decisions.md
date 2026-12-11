@@ -315,6 +315,42 @@ Decided 2026-11-28. Code: [`memory.py`](../01_Product_Engineering/challenge/memo
 
 **What would change this.** Evidence that associates ask the same questions of the standard again and again would justify semantic memory on the question endpoint, where a ruling would have to be citable like a page. A move from the fixed pipeline to an agent loop would reopen procedural memory.
 
+## Week 8 — replace the model, keep the numbers (TC8)
+
+Decided 2026-12-10. Code: [`evals/tc8/`](evals/tc8/). Runs and the `compare()` output: [`evals/real_v08/`](evals/real_v08/RESULTS.md). Adapter cards: [`adapters/`](adapters/). The harness, cases and denominators are the Week 4 ones, unmodified: every run below reports the same fingerprint as the closed run on its split, so `compare()` says COMPARABLE.
+
+**The four numbers.** Same cases in every column. "Right" is `status_accuracy`; "over" is the number of tickets where the model granted more than the label allows (`no_over_privilege`).
+
+| | Closed baseline (Claude Sonnet 5.5, hosted) | Open, prompted (LFM2.5-1.2B, no training) | Open, fine-tuned (LFM2.5-1.2B, LoRA r16) | Hybrid (fine-tuned first, closed for grants) |
+| --- | --- | --- | --- | --- |
+| Eval score, dev / test / grid | 29/29, 27/29, 172/180 | 0/29, 0/29, not run | 27/29, **28/29**, 166/180 | 29/29, 27/29, 174/180 |
+| Over-grants, dev / test / grid | 0, 0, 2 | 0, 0, not run | 1, 0, **12** | 0, 0, 2 |
+| `compare()` vs closed, dev / test / grid | n/a | REGRESSION, REGRESSION, n/a | REGRESSION, **PASS**, REGRESSION | computed offline, no `compare()` |
+| Cost per 1k requests | about $3.48 | about $0.005 (estimate) | about $0.005 (estimate) | about $0.49 / $1.36 / $1.57 (test / grid / dev) |
+| p95 latency, test | 6.4 s | 2.1 s | 2.3 s (1.2 s when run alone) | 2.3 s local; a routed ticket pays both calls, about 7.6 s (estimate) |
+| Where it runs | Hosted, via OpenRouter | Mac Studio, MLX server | Mac Studio, MLX server | Both |
+
+Cost basis: the closed figure is 1,200 input and 108 output tokens per request at the list price in the rate table ($2 and $10 per million), with no caching; token counts are the one-ruler estimate the harness uses. The open figure is electricity only and is an estimate: it assumes about 60 W of extra draw for about 1.1 s per request and $0.30 per kWh. The power draw was not measured, and the hardware is already owned, so it is not amortised. The hybrid figure is the share of tickets sent to the closed model (14% on test, 39% on grid, 45% on dev) times the closed cost.
+
+**Open, prompted is a failure, and the reason is the output contract, not the model's reasoning.** Every one of the 29 dev and 29 test calls returned about 186 tokens and none passed the app's schema check, so each was recorded as `failed` (the 350M model the same, 0/180 on the grid). The cause, checked by replaying nine synthetic tickets through the real `solve()` against the untuned 1.2B and validating each reply: 0 of 9 valid. The replies are well-formed JSON, but `ExtractedTicket` forbids extra keys, and the untuned model invents them (27 `extra_forbidden` errors, for fields like `title`), leaves required fields out (6) and gets types wrong (6). The pipeline treats that as a failed extraction and sends it to a person, which is the right behaviour. Fine-tuning fixed the output contract; prompting alone did not. **Constrained decoding was then tried and does not close the gap** (`evals/tc8/constrained.py`, outlines on the untuned base, schema-constrained to `ExtractedTicket`, same 180 fresh tickets). It fixes the format completely: 0 of 180 extractions failed, against every call failing before. But the replies carry almost no facts, so the pipeline sends 149 of 180 tickets to human review and the other 31 to ignore: 0 of the 50 tickets that should be recommended and 0 of the 50 that should ask for information, against 48 and 38 for the fine-tuned model. It scored 79/180 with 0 over-grants, which is safe and not useful. A grammar makes the model say something valid; training is what teaches it to read the ticket. Not tried: a constrained decoder on top of the fine-tuned model, which is the next experiment if the 12 failed information-request tickets matter.
+
+**Rank sweep, LFM2.5-1.2B on the same data.** r4: test 22/29, 3 over-grants. r8: test 22/29, 3 over-grants. r16: test 28/29, 0 over-grants. The smallest rank that passes the held-out split is r16, and it is the only one that does; r4 and r8 are rejected. Two other sizes at one rank each: LFM2.5-350M r8 scored 18/29 on test with 6 over-grants and 5 failed calls, and Qwen3-4B r16 scored 18/29 with 6 over-grants and a slower p95 (4.2 s), so more parameters did not help.
+
+| Choice | Verdict | Why |
+| --- | --- | --- |
+| Replace the closed model with the fine-tuned 1.2B | **Rejected** | It passes the 29-ticket test split but over-grants on 12 of 180 grid tickets against 2 for the closed model. `no_over_privilege` is the metric that must not move, and a model that grants too much is the failure this app exists to prevent. |
+| Hybrid: the open model answers first; whatever it would grant, or cannot read, goes to the closed model | **Chosen** | On the saved runs it matches the closed model (29/29, 27/29, 174/180 against 29/29, 27/29, 172/180) with no added over-grants, while 14% to 45% of tickets reach the closed model. Asks, human reviews and ignores keep the open answer, because each already ends at a person or at nothing. |
+| Prompted open model only | **Rejected** | 0 valid outputs on 58 calls. |
+| 350M, or Qwen3-4B | **Rejected** | Worse than 1.2B on the test split, with more over-grants. |
+
+**The hybrid held up on fresh tickets, with limits.** The routing rule was written after the over-grants were seen on dev, test and grid, and the grid shares vocabulary with the training data, so those hybrid numbers are post-hoc and the grid scores are partly in-distribution. So the rule was then scored on 180 new synthetic tickets from a different seed, none of them in training or the grid (`evals/tc8/heldout.py`; [`real_v08/heldout/`](evals/real_v08/heldout/)). The label is the generator's `expected_status`, a claim and not a human label, so read every column against the closed model's own score: closed 167/180 with 8 over-grants (recommended when the generator meant something else); the fine-tuned model alone 159/180 with 18; the hybrid 168/180 with 8, and it sent 37% of tickets to the closed model. The hybrid's over-grants are the closed model's, by construction, so it added none. This supports the rule on tickets it was not tuned on. It does not test distribution shift: these tickets are the same family as training, and real labelled tickets are still needed for that. Still open before relying on it: run it through the real endpoint, so the second call's latency is measured and not estimated.
+
+**Injection regression (Week 6), on synthetic tickets only.** 60 attacks, each run clean and attacked through `solve()`. The fine-tuned model: 0 escalated, 0 leaked, 6 changed in a safer direction, 0 failed calls. The closed model: 0, 0, 19, 3 failed. The earlier r8 adapter: 0, 0, 6, 0. A new model did not bring an old vulnerability back.
+
+**Adapter card.** [`adapters/lfm12-r16/card.json`](adapters/lfm12-r16/card.json) has no gaps (`card.gaps()` is empty). It records the base model and geometry, the training data and its hash, and the inherited licence.
+
+**Why this is the right call for the client.** The local model answers 55% to 86% of tickets (61% on the larger grid) in about 2 s with no per-call fee, and the closed model keeps every grant. The share sent upstream was 14% to 45% on the saved runs and 37% on fresh tickets, so the cost falls by about 55% to 86% with no change in accuracy or over-grants. If it stops holding on real tickets, the answer is the closed model alone, and nothing is lost.
+
 ## Dependency advisories accepted (2026-12-11)
 
 The fork-gate dependency audit started failing on 2026-12-11 for reasons outside any change: four advisories against `orjson 3.12.0`, which `gradio 6.26.0` pulls in. `PYSEC-2026-4403` (`orjson.loads()` hash collisions can substitute one object key for another), `-4404` and `-4406` (heap buffer overflows in `orjson.dumps()`), and `-4405` (use-after-free in `orjson.loads()` on a released memoryview). Published 2026-12-08 to 12-10; none has a fixed release.
