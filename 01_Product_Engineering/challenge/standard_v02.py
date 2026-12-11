@@ -86,6 +86,15 @@ BUSINESS_UNIT_OWNERS = {
 }
 
 
+def known_approvers() -> frozenset[str]:
+    """Every role a memory ruling may name as approver: the owner table's titles and the desk manager."""
+    roles = {SERVICE_DESK_MANAGER}
+    for owner in BUSINESS_UNIT_OWNERS.values():
+        roles.update(owner if isinstance(owner, tuple) else (owner,))
+    roles.discard(CLUB_GENERAL_MANAGER)  # a placeholder resolved per ticket, not a title
+    return frozenset(roles)
+
+
 def configured() -> bool:
     return bool(os.getenv(ENV) or os.getenv(DIR_ENV))
 
@@ -311,7 +320,7 @@ def _approver(role, desk: bool, names: list[str], std: dict | None) -> str:
         return SERVICE_DESK_MANAGER
     group = (role or {}).get("group")
     # An owner's ruling made since this table was written wins (TC7 memory; exact subject, never search).
-    owner = memory.remembered_approver(group) or BUSINESS_UNIT_OWNERS.get(group, SERVICE_DESK_MANAGER)
+    owner = memory.remembered_approver(group, known_approvers()) or BUSINESS_UNIT_OWNERS.get(group, SERVICE_DESK_MANAGER)
     if owner == CLUB_GENERAL_MANAGER:
         if std and len(names) == 1 and names[0] in std["venues"]:
             return f"General Manager ({std['venues'][names[0]]['name']})"

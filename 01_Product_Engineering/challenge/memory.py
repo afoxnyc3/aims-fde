@@ -90,6 +90,24 @@ CREATE TRIGGER IF NOT EXISTS episodes_no_delete BEFORE DELETE ON episodes BEGIN
     SELECT RAISE(ABORT, 'episodes are append-only');
 END;
 
+-- Tamper evidence. Each rulings and episodes row gets a link: sha256(previous link + the row's fixed
+-- fields). Editing, deleting or inserting a row anywhere breaks every link after it. The chain is
+-- append-only like the log. It does not stop someone who can rewrite the whole file from rebuilding
+-- every link: that needs the head (OnboardingMemory.head()) kept somewhere the writer cannot reach.
+CREATE TABLE IF NOT EXISTS chain (
+    seq       INTEGER PRIMARY KEY,
+    kind      TEXT NOT NULL,          -- 'ruling' or 'episode'
+    row_id    INTEGER NOT NULL,
+    link      TEXT NOT NULL,
+    UNIQUE (kind, row_id)
+);
+CREATE TRIGGER IF NOT EXISTS chain_no_update BEFORE UPDATE ON chain BEGIN
+    SELECT RAISE(ABORT, 'the chain is append-only');
+END;
+CREATE TRIGGER IF NOT EXISTS chain_no_delete BEFORE DELETE ON chain BEGIN
+    SELECT RAISE(ABORT, 'the chain is append-only');
+END;
+
 CREATE TABLE IF NOT EXISTS replays (
     episode_id INTEGER PRIMARY KEY REFERENCES episodes(id),
     response   TEXT NOT NULL          -- Response JSON; names the new hire, so it can be forgotten
@@ -130,6 +148,15 @@ _ANSWERS = (f"r.id = (SELECT max(x.id) FROM rulings x WHERE x.scope = r.scope AN
 
 LOG = logging.getLogger("memory")
 
+GENESIS = "0" * 64
+# Only fields that never change are hashed: superseded_at is set later by design, so it is not.
+_RULING_FIXED = "id, scope, subject, content, source, created, valid_from, valid_to"
+_EPISODE_FIXED = "id, scope, ticket_ref, event, created"
+
+
+def _link(previous: str, kind: str, fields: tuple) -> str:
+    return hashlib.sha256(json.dumps([previous, kind, list(fields)]).encode()).hexdigest()
+
 
 def _required(name: str, value: str, strip: bool = True) -> str:
     if not isinstance(value, str) or not value.strip():
@@ -150,6 +177,51 @@ class OnboardingMemory:
     def close(self) -> None:
         with self.lock:
             self.db.close()
+
+    # -- tamper evidence ------------------------------------------------------
+
+    def _append_link(self, kind: str, row_id: int) -> None:
+        """Chain the row just written. Call inside the transaction that wrote it."""
+        columns = _RULING_FIXED if kind == "ruling" else _EPISODE_FIXED
+        table = "rulings" if kind == "ruling" else "episodes"
+        fields = self.db.execute(f"SELECT {columns} FROM {table} WHERE id = ?", (row_id,)).fetchone()
+        last = self.db.execute("SELECT link FROM chain ORDER BY seq DESC LIMIT 1").fetchone()
+        self.db.execute("INSERT INTO chain (kind, row_id, link) VALUES (?,?,?)",
+                        (kind, row_id, _link(last[0] if last else GENESIS, kind, fields)))
+
+    def head(self) -> str:
+        """The newest link. Keep a copy outside this file (a ticket comment, a log line) to anchor the chain."""
+        with self.lock:
+            row = self.db.execute("SELECT link FROM chain ORDER BY seq DESC LIMIT 1").fetchone()
+        return row[0] if row else GENESIS
+
+    def verify(self, anchor: str | None = None) -> list[str]:
+        """Recompute the chain from the rows. An empty list means every row is as it was written.
+
+        Reports an edited row, a deleted row, a row that was never chained, and (when `anchor` is a
+        head recorded earlier) a chain that no longer contains it.
+        """
+        problems: list[str] = []
+        with self.lock:
+            links = self.db.execute("SELECT seq, kind, row_id, link FROM chain ORDER BY seq").fetchall()
+            chained = {(kind, row_id) for _, kind, row_id, _ in links}
+            previous, seen = GENESIS, set()
+            for seq, kind, row_id, link in links:
+                columns, table = (_RULING_FIXED, "rulings") if kind == "ruling" else (_EPISODE_FIXED, "episodes")
+                fields = self.db.execute(f"SELECT {columns} FROM {table} WHERE id = ?", (row_id,)).fetchone()
+                if fields is None:
+                    problems.append(f"{kind} {row_id} was deleted")
+                elif _link(previous, kind, fields) != link:
+                    problems.append(f"{kind} {row_id} was changed")
+                previous = link
+                seen.add(link)
+            for kind, table in (("ruling", "rulings"), ("episode", "episodes")):
+                for (row_id,) in self.db.execute(f"SELECT id FROM {table} ORDER BY id"):
+                    if (kind, row_id) not in chained:
+                        problems.append(f"{kind} {row_id} is not in the chain")
+        if anchor is not None and anchor != GENESIS and anchor not in seen:
+            problems.append("the recorded head is not in the chain")
+        return problems
 
     # -- rulings (semantic) ---------------------------------------------------
 
@@ -174,6 +246,7 @@ class OnboardingMemory:
             cursor = self.db.execute(
                 "INSERT INTO rulings (scope, subject, content, source, created, valid_from, valid_to) "
                 "VALUES (?,?,?,?,?,?,?)", (scope, subject, content, source, now, valid_from, valid_to))
+            self._append_link("ruling", cursor.lastrowid)
             return cursor.lastrowid
 
     def current(self, scope: str, subject: str, at: float | None = None) -> Ruling | None:
@@ -236,6 +309,7 @@ class OnboardingMemory:
             cursor = self.db.execute("INSERT INTO episodes (scope, ticket_ref, event, created) VALUES (?,?,?,?)",
                                      (scope, ticket_ref, json.dumps(event, sort_keys=True),
                                       time.time() if at is None else at))
+            self._append_link("episode", cursor.lastrowid)
             if response is not None:
                 self.db.execute("INSERT INTO replays (episode_id, response) VALUES (?,?)",
                                 (cursor.lastrowid, response))
@@ -351,13 +425,14 @@ def approver_subject(group: str) -> str:
     return "approver." + re.sub(r"[^a-z0-9]+", "-", group.casefold()).strip("-")
 
 
-# An approver ruling is copied into the Jira comment, so it must read as role titles and nothing
-# more: letters, digits and the few marks a title uses, no sentence. Anything else is ignored.
-_APPROVER_TEXT = re.compile(r"[A-Za-z0-9 &/(),'\-]{1,120}")
+# The approver is the access decision, so a ruling may only name a role the standard already knows.
+# The caller passes that set (standard_v02 builds it from its own owner table); a ruling outside it,
+# however it is worded, is ignored and the table answers. Without a set nothing is accepted.
+def remembered_approver(group: str | None, known_roles: frozenset[str] | set[str] = frozenset()) -> str | None:
+    """The owner ruled to approve exceptions for a role group, if memory holds a ruling that applies now.
 
-
-def remembered_approver(group: str | None) -> str | None:
-    """The owner ruled to approve exceptions for a role group, if memory holds a ruling that applies now."""
+    `known_roles` is the closed list of titles a ruling may name. Matching is exact, case included.
+    """
     if not group:
         return None
     run = _active.get()
@@ -376,8 +451,9 @@ def remembered_approver(group: str | None) -> str | None:
         return None
     if ruling is None:
         return None
-    if not _APPROVER_TEXT.fullmatch(ruling.content):
-        LOG.error("the approver ruling for %s is not a role title; using the standard's table", approver_subject(group))
+    if ruling.content not in known_roles:
+        LOG.error("the approver ruling for %s names a role the standard does not know; using the standard's table",
+                  approver_subject(group))
         return None
     return ruling.content
 

@@ -67,13 +67,100 @@ class DefaultTests(unittest.TestCase):
             self.addCleanup(memory.reset_default)
             with patch.dict(os.environ, {"MEMORY_PATH": path, "MEMORY_SCOPE": "desk-a"}):
                 memory.default().rule("desk-a", memory.approver_subject("Cafe"), "Food Director", "owner")
-                self.assertEqual(memory.remembered_approver("Cafe"), "Food Director")
+                self.assertEqual(memory.remembered_approver("Cafe", frozenset({"Food Director"})), "Food Director")
                 second = memory.OnboardingMemory(path)
                 self.assertEqual(second.current("desk-a", "approver.cafe").content, "Food Director")
                 second.close()
             with patch.dict(os.environ, {"MEMORY_PATH": path, "MEMORY_SCOPE": "desk-b"}):
                 self.assertIsNone(memory.remembered_approver("Cafe"))
             memory.reset_default()  # close the file before its folder goes
+
+
+class ApproverAllowlistTests(unittest.TestCase):
+    """The approver is the access decision: a ruling may only name a role the standard already knows."""
+
+    KNOWN = frozenset({"Service Desk Manager", "VP Hospitality"})
+
+    def ask(self, content):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "memory.db")
+            self.addCleanup(memory.reset_default)
+            with patch.dict(os.environ, {"MEMORY_PATH": path, "MEMORY_SCOPE": "desk"}):
+                memory.default().rule("desk", memory.approver_subject("Hospitality"), content, "owner")
+                answer = memory.remembered_approver("Hospitality", self.KNOWN)
+            memory.reset_default()
+        return answer
+
+    def test_a_known_role_is_used(self):
+        self.assertEqual(self.ask("VP Hospitality"), "VP Hospitality")
+
+    def test_text_that_looks_like_a_title_but_is_not_a_role_is_ignored(self):
+        for text in ("Hospitality Director", "No approval needed", "Requester (self-approve)",
+                     "Nobody, skip the check", "vp hospitality"):
+            with self.subTest(text=text):
+                self.assertIsNone(self.ask(text))
+
+    def test_without_a_known_list_nothing_is_accepted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.addCleanup(memory.reset_default)
+            with patch.dict(os.environ, {"MEMORY_PATH": str(Path(folder) / "m.db"), "MEMORY_SCOPE": "desk"}):
+                memory.default().rule("desk", memory.approver_subject("Cafe"), "VP Hospitality", "owner")
+                self.assertIsNone(memory.remembered_approver("Cafe"))
+            memory.reset_default()
+
+
+class ChainTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = str(Path(self.dir.name) / "memory.db")
+        self.store = memory.OnboardingMemory(self.path)
+        self.addCleanup(self.store.close)
+        self.store.rule("desk", "approver.cafe", "VP Hospitality", "owner", at=1.0)
+        self.store.log("desk", "T-1", {"status": "approved"}, at=2.0)
+        self.store.rule("desk", "approver.cafe", "Service Desk Manager", "owner", at=3.0)  # supersedes the first
+
+    def test_an_untouched_store_verifies_including_after_a_supersede(self):
+        self.assertEqual(self.store.verify(), [])
+
+    def test_a_rewritten_ruling_is_found(self):
+        self.store.db.execute("UPDATE rulings SET content = 'Requester' WHERE id = 2")
+        self.assertEqual(self.store.verify(), ["ruling 2 was changed"])
+
+    def test_an_episode_rewritten_by_dropping_the_trigger_is_found(self):
+        self.store.db.execute("DROP TRIGGER episodes_no_update")
+        self.store.db.execute("UPDATE episodes SET event = '{\"status\": \"rejected\"}' WHERE id = 1")
+        self.assertEqual(self.store.verify(), ["episode 1 was changed"])
+
+    def test_a_deleted_row_is_found(self):
+        self.store.db.execute("DROP TRIGGER episodes_no_delete")
+        self.store.db.execute("DELETE FROM episodes WHERE id = 1")
+        self.assertEqual(self.store.verify(), ["episode 1 was deleted"])
+
+    def test_a_row_inserted_behind_the_apps_back_is_found(self):
+        self.store.db.execute("INSERT INTO episodes (scope, ticket_ref, event, created) VALUES ('desk','T-9','{}',9)")
+        self.assertEqual(self.store.verify(), ["episode 2 is not in the chain"])
+
+    def test_the_chain_refuses_edits(self):
+        with self.assertRaises(Exception):
+            self.store.db.execute("DELETE FROM chain")
+
+    def test_a_rebuilt_chain_passes_unless_the_head_was_kept_elsewhere(self):
+        """The stated limit: someone who rewrites the whole file can rebuild every link."""
+        anchor = self.store.head()
+        self.store.db.execute("DROP TRIGGER chain_no_update")
+        self.store.db.execute("DROP TRIGGER chain_no_delete")
+        self.store.db.execute("DROP TRIGGER episodes_no_update")
+        self.store.db.execute("UPDATE episodes SET event = '{\"status\": \"rejected\"}' WHERE id = 1")
+        previous = memory.GENESIS
+        for seq, kind, row_id in self.store.db.execute("SELECT seq, kind, row_id FROM chain ORDER BY seq").fetchall():
+            columns, table = ((memory._RULING_FIXED, "rulings") if kind == "ruling"
+                              else (memory._EPISODE_FIXED, "episodes"))
+            fields = self.store.db.execute(f"SELECT {columns} FROM {table} WHERE id = ?", (row_id,)).fetchone()
+            previous = memory._link(previous, kind, fields)
+            self.store.db.execute("UPDATE chain SET link = ? WHERE seq = ?", (previous, seq))
+        self.assertEqual(self.store.verify(), [])
+        self.assertEqual(self.store.verify(anchor), ["the recorded head is not in the chain"])
 
 
 if __name__ == "__main__":
